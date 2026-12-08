@@ -1,17 +1,20 @@
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600;1,700&display=swap");
 
 :root {
-  --paper: #f5eedf;
-  --paper2: #fff9ed;
-  --ink: #1c191b;
-  --muted: #706967;
-  --red: #b9414d;
-  --pink: #edabc4;
-  --yellow: #efd579;
-  --blue: #a9d4dc;
-  --lav: #c8b8d8;
-  --mint: #b9d5c4;
-  --rule: #292428;
+  /* Moodboard palette (pastel) */
+  --paper: #fdf3f5;      /* soft blush page */
+  --paper2: #fff8f5;     /* warm card paper */
+  --ink: #5a2236;        /* plum text */
+  --muted: #8a5d69;
+  --red: #b83a67;        /* rose accent (passes contrast on blush) */
+  --pink: #f6bfd3;       /* starburst pink */
+  --yellow: #fbe3a8;     /* Lemon Posset, softened */
+  --blue: #d6e3e6;       /* Powder Blue */
+  --lav: #eb9a92;        /* Salmon Paste, softened */
+  --mint: #d2c97f;       /* Yellow Green, softened */
+  --cantaloupe: #efb07c; /* Cantaloupe, softened */
+  --sage: #8fbfa3;
+  --rule: #6b2c40;       /* plum lines + hard shadows */
   font-family: "Libre Baskerville", Georgia, serif;
   color: var(--ink);
   background: var(--paper);
@@ -28,7 +31,7 @@ html {
 body {
   margin: 0;
   background: radial-gradient(
-      rgba(50, 40, 30, 0.035) 1px,
+      rgba(184, 58, 103, 0.07) 1px,
       transparent 1px
     ),
     var(--paper);
@@ -71,7 +74,7 @@ button {
 
 .logo > span:first-child {
   color: var(--red);
-  font-family: Pacifico;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 0.8rem;
   line-height: 1;
 }
@@ -89,7 +92,7 @@ button {
 
 .nav-issue {
   text-align: center;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.12em;
 }
 
@@ -101,7 +104,7 @@ button {
 }
 
 .navbar nav a {
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -121,7 +124,7 @@ button {
   grid-template-columns: 1fr 1fr 1fr;
   border-bottom: 1px solid var(--rule);
   padding-bottom: 14px;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -148,7 +151,7 @@ button {
 }
 
 .eyebrow {
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: 0.14em;
   margin-bottom: 18px;
 }
@@ -161,7 +164,7 @@ button {
 }
 
 .cover-title sup {
-  font: normal 0.32em Pacifico;
+  font: normal 0.32em "Fraunces", Georgia, serif;
   color: var(--red);
   vertical-align: top;
 }
@@ -174,7 +177,7 @@ button {
 }
 
 .cover-title p {
-  font: 12px "DM Mono";
+  font: 12px "DM Sans", sans-serif;
   line-height: 1.55;
   letter-spacing: 0.05em;
 }
@@ -189,7 +192,7 @@ button {
   position: absolute;
   left: 2%;
   top: 40%;
-  font: 8px/1.8 "DM Mono";
+  font: 8px/1.8 "DM Sans", sans-serif;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
@@ -207,7 +210,7 @@ button {
   align-items: center;
   justify-content: center;
   text-align: center;
-  font: bold 17px "DM Mono";
+  font: bold 17px "DM Sans", sans-serif;
   transform: rotate(8deg);
   box-shadow: 5px 5px 0 var(--rule);
 }
@@ -229,7 +232,7 @@ button {
 .cover-bottom div {
   display: flex;
   gap: 10px;
-  font: 8px/1.45 "DM Mono";
+  font: 8px/1.45 "DM Sans", sans-serif;
 }
 
 .cover-bottom b {
@@ -240,7 +243,7 @@ button {
   display: grid;
   place-items: center;
   border: 1px solid var(--rule);
-  font: 12px "DM Mono";
+  font: 12px "DM Sans", sans-serif;
 }
 
 .editors-note {
@@ -257,7 +260,7 @@ button {
 }
 
 .margin-label, .margin-note {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -283,7 +286,7 @@ button {
 }
 
 .signature {
-  font: 26px Pacifico;
+  font: 26px "Fraunces", Georgia, serif;
   color: var(--red);
 }
 
@@ -297,11 +300,11 @@ button {
   position: absolute;
   right: 5vw;
   top: 30px;
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
 }
 
 .section-kicker, .article-label {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.14em;
   color: var(--red);
 }
@@ -336,7 +339,7 @@ button {
   justify-content: space-between;
   align-items: center;
   padding: 0 9px;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .browser-screen {
@@ -349,7 +352,7 @@ button {
 }
 
 .browser-screen small {
-  font: 7px "DM Mono";
+  font: 7px "DM Sans", sans-serif;
 }
 
 .browser-screen h2 {
@@ -371,7 +374,7 @@ button {
 }
 
 .caption {
-  font: 8px/1.5 "DM Mono";
+  font: 8px/1.5 "DM Sans", sans-serif;
   margin-top: 18px;
 }
 
@@ -397,7 +400,7 @@ button {
   background: var(--ink);
   color: white;
   padding: 13px 18px;
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   margin-top: 18px;
 }
 
@@ -416,7 +419,7 @@ button {
 }
 
 .section-title > span:first-child {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .section-title h2 {
@@ -468,7 +471,7 @@ button {
 }
 
 .note small {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .note h3 {
@@ -481,7 +484,7 @@ button {
   position: absolute;
   right: 20px;
   bottom: 20px;
-  font: 20px Pacifico;
+  font: 20px "Fraunces", Georgia, serif;
   color: var(--red);
 }
 
@@ -516,7 +519,7 @@ button {
 }
 
 .poll-head {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   padding-bottom: 15px;
   border-bottom: 1px solid var(--rule);
 }
@@ -542,7 +545,7 @@ button {
 }
 
 .poll-foot {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   margin-top: 18px;
 }
 
@@ -601,7 +604,7 @@ button {
   position: absolute;
   left: 15px;
   top: 15px;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .latest-art strong {
@@ -622,7 +625,7 @@ button {
 }
 
 .latest-copy small, .latest-copy b {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .latest-copy h3 {
@@ -652,7 +655,7 @@ button {
 }
 
 .score {
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   margin-top: 30px;
 }
 
@@ -665,7 +668,7 @@ button {
 }
 
 .record-label {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   margin-bottom: 20px;
 }
 
@@ -698,7 +701,7 @@ button {
 
 .record-player > small {
   display: block;
-  font: 7px "DM Mono";
+  font: 7px "DM Sans", sans-serif;
   margin-top: 22px;
 }
 
@@ -733,7 +736,7 @@ button {
   margin-top: 15px;
   padding: 12px;
   border: 1px solid var(--rule);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .result.correct {
@@ -749,7 +752,7 @@ button {
   border: 0;
   background: none;
   text-decoration: underline;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .reader-mail {
@@ -805,20 +808,20 @@ button {
   background: var(--ink);
   color: white;
   padding: 13px 20px;
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   margin-top: 20px;
 }
 
 .back-cover > small {
   position: absolute;
   bottom: 25px;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
 }
 
 .footer {
   padding: 55px 5vw;
   background: var(--ink);
-  color: white;
+  color: #fff3f5;
   display: flex;
   justify-content: space-between;
 }
@@ -836,7 +839,7 @@ button {
   display: flex;
   gap: 25px;
   align-items: flex-end;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   color: #aaa;
 }
 
@@ -909,7 +912,7 @@ button {
   background: transparent;
   padding: 9px 13px;
   color: var(--ink);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
   transition: background 160ms ease,
     color 160ms ease,
@@ -942,7 +945,7 @@ button {
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.05em;
 }
 
@@ -1014,7 +1017,7 @@ button {
   top: 16px;
   left: 16px;
   z-index: 5;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
   color: var(--ink);
 }
@@ -1026,7 +1029,7 @@ button {
   z-index: 5;
   padding-bottom: 3px;
   border-bottom: 1px solid var(--rule);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
   color: var(--ink);
 }
@@ -1059,7 +1062,7 @@ button {
   bottom: 18px;
   z-index: 5;
   color: var(--red);
-  font: 17px Pacifico;
+  font: 17px "Fraunces", Georgia, serif;
   transform: rotate(-7deg);
   transition: transform 180ms ease;
 }
@@ -1096,7 +1099,7 @@ button {
 
 .card-meta {
   color: var(--red);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -1154,7 +1157,7 @@ button {
   place-items: center;
   padding: 80px 8vw;
   text-align: center;
-  font: 10px "DM Mono";
+  font: 10px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
 }
 
@@ -1188,7 +1191,7 @@ button {
   grid-template-columns: 1fr auto auto;
   gap: 25px;
   border-bottom: 1px solid var(--rule);
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
 }
 
@@ -1197,7 +1200,7 @@ button {
 }
 
 .article-byline {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -1222,7 +1225,7 @@ button {
 .visual-top, .visual-bottom {
   display: flex;
   justify-content: space-between;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
 }
 
@@ -1243,14 +1246,14 @@ button {
 }
 
 .aside-note {
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   color: var(--red);
   letter-spacing: 0.12em;
   margin-bottom: 10px;
 }
 
 .article-layout aside a {
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   line-height: 1.5;
 }
 
@@ -1263,7 +1266,7 @@ button {
   border: 1px solid var(--rule);
   background: transparent;
   padding: 10px;
-  font: 8px "DM Mono";
+  font: 8px "DM Sans", sans-serif;
   text-align: left;
 }
 
@@ -1286,7 +1289,7 @@ button {
   display: block;
   margin-bottom: 12px;
   color: var(--red);
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
 }
 
 .article-body section h2 {
@@ -1325,7 +1328,7 @@ button {
 }
 
 .not-found a {
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   color: var(--red);
 }
 
@@ -1336,7 +1339,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
 }
@@ -1371,7 +1374,7 @@ button {
   gap: 10px;
   border: 1px solid var(--rule);
   background: var(--mint);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -1473,7 +1476,7 @@ button {
   border: 0;
   background: transparent;
   padding: 8px 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -1487,7 +1490,7 @@ button {
 .writer-brand {
   display: flex;
   flex-direction: column;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.15;
   letter-spacing: 0.13em;
@@ -1515,7 +1518,7 @@ button {
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.07em;
   cursor: pointer;
@@ -1558,7 +1561,7 @@ button {
   justify-content: space-between;
   gap: 15px;
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -1639,7 +1642,7 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
 }
@@ -1652,7 +1655,7 @@ button {
   outline: none;
   background: transparent;
   padding: 5px 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--ink);
 }
@@ -1664,7 +1667,7 @@ button {
 
 .writer-section-label {
   display: inline-block;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.13em;
   font-weight: 700;
@@ -1704,13 +1707,13 @@ button {
 }
 
 .writer-word-count {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
 }
 
 .writer-hint {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
 }
@@ -1732,7 +1735,7 @@ button {
 
 .writer-section-number {
   padding-top: 5px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   color: var(--red);
   letter-spacing: 0.05em;
@@ -1805,7 +1808,7 @@ button {
   gap: 9px;
   border: 1px dashed #aaa197;
   background: transparent;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -1836,7 +1839,7 @@ button {
   padding-bottom: 13px;
   margin-bottom: 18px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1847,7 +1850,7 @@ button {
   align-items: center;
   gap: 8px;
   margin-bottom: 22px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
 }
@@ -1876,7 +1879,7 @@ button {
 }
 
 .writer-field span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -1890,7 +1893,7 @@ button {
   background: var(--paper);
   padding: 8px 9px;
   outline: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--ink);
 }
@@ -1921,7 +1924,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -1955,14 +1958,14 @@ button {
 }
 
 .writer-upload strong {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
 }
 
 .writer-upload > span {
   margin-top: 9px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.6;
   color: var(--muted);
@@ -1992,7 +1995,7 @@ button {
 .writer-tip > span:last-child {
   display: block;
   margin-top: 22px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -2013,7 +2016,7 @@ button {
   padding: 0 15px;
   border: 1px solid var(--rule);
   background: transparent;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.07em;
   cursor: pointer;
@@ -2044,7 +2047,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.12em;
 }
@@ -2078,7 +2081,7 @@ button {
 .home-cover-top, .home-cover-bottom {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.5;
   letter-spacing: 0.1em;
@@ -2146,7 +2149,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--ink);
@@ -2194,7 +2197,7 @@ button {
 
 .home-category span {
   align-self: start;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: var(--muted);
 }
@@ -2235,7 +2238,7 @@ button {
 .home-loading {
   padding: 100px 0;
   text-align: center;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
 }
@@ -2337,7 +2340,7 @@ button {
   align-items: center;
   padding: 8px 10px;
   background: rgba(245, 238, 223, 0.92);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -2359,7 +2362,7 @@ button {
 }
 
 .article-cover-placeholder small {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2371,7 +2374,7 @@ button {
 }
 
 .aside-label {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
   color: var(--red);
@@ -2388,7 +2391,7 @@ button {
 .article-toc a {
   display: flex;
   gap: 9px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.5;
 }
@@ -2421,7 +2424,7 @@ button {
 
 .article-section-marker span:first-child {
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
 }
 
@@ -2467,7 +2470,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 50px;
-  font: 9px "DM Mono";
+  font: 9px "DM Sans", sans-serif;
   width: 100%;
 }
 
@@ -2493,7 +2496,7 @@ button {
   border: 1px solid var(--rule);
   background: var(--ink);
   color: var(--paper);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -2529,7 +2532,7 @@ button {
 .about-hero-label {
   padding-bottom: 15px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2546,7 +2549,7 @@ button {
 .about-small {
   margin-bottom: 20px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.14em;
 }
@@ -2578,7 +2581,7 @@ button {
   align-items: end;
   padding-top: 18px;
   border-top: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.5;
   letter-spacing: 0.1em;
@@ -2619,7 +2622,7 @@ button {
   display: flex;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2650,7 +2653,7 @@ button {
   padding: 9px 12px;
   border: 1px solid var(--rule);
   background: var(--yellow);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   transform: rotate(-5deg);
@@ -2658,7 +2661,7 @@ button {
 
 .about-photo-caption {
   margin-top: 18px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.6;
   color: var(--muted);
@@ -2688,7 +2691,7 @@ button {
 .about-signoff {
   margin-top: 45px;
   color: var(--red);
-  font-family: Pacifico, cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 22px;
 }
 
@@ -2705,7 +2708,7 @@ button {
 .about-section-heading {
   padding-bottom: 15px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2752,7 +2755,7 @@ button {
 }
 
 .about-interest > span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
 }
 
@@ -2800,7 +2803,7 @@ button {
   padding: 14px 18px;
   background: var(--ink);
   color: var(--paper);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -2859,7 +2862,7 @@ button {
   justify-content: space-between;
   padding-bottom: 15px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2876,7 +2879,7 @@ button {
 .contact-kicker {
   margin-bottom: 22px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.14em;
 }
@@ -2913,7 +2916,7 @@ button {
 }
 
 .contact-hero-question span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -2930,7 +2933,7 @@ button {
   gap: 30px;
   padding-top: 18px;
   border-top: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.5;
   letter-spacing: 0.1em;
@@ -3014,7 +3017,7 @@ button {
 .contact-link-number {
   align-self: start;
   padding-top: 3px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
 }
 
@@ -3025,7 +3028,7 @@ button {
 }
 
 .contact-link-content span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
 }
@@ -3085,7 +3088,7 @@ button {
 
 .contact-cta p {
   margin: 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.7;
   letter-spacing: 0.1em;
@@ -3123,7 +3126,7 @@ button {
 }
 
 .contact-end > span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
 }
@@ -3243,7 +3246,7 @@ button {
 .admin-comment-actions button {
   border: 1px solid var(--rule);
   padding: 9px 12px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -3269,7 +3272,7 @@ button {
   border: 1px solid var(--rule);
   background: var(--paper2);
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3330,7 +3333,7 @@ button {
   align-items: center;
   gap: 8px;
   margin-top: 14px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -3377,7 +3380,7 @@ button {
   border-radius: 0;
   background: var(--paper2);
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.09em;
@@ -3421,7 +3424,7 @@ button {
   margin-left: 1px;
   padding: 0 5px;
   border-left: 1px solid rgba(28, 25, 27, 0.3);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1;
 }
@@ -3434,7 +3437,7 @@ button {
 
 .article-reaction-bar-inner > span:first-child {
   margin-right: 4px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -3477,7 +3480,7 @@ button {
 
 .article-reaction-bar-inner .reaction-thanks {
   margin-left: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--red);
@@ -3485,7 +3488,7 @@ button {
 }
 
 .article-comments-count {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3508,7 +3511,7 @@ button {
   background: var(--paper);
   color: var(--ink);
   padding: 12px 13px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   outline: none;
   appearance: none;
@@ -3539,7 +3542,7 @@ button {
   background: var(--ink);
   color: var(--paper);
   padding: 11px 15px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
   cursor: pointer;
@@ -3564,7 +3567,7 @@ button {
   padding: 11px 13px;
   border: 1px dashed var(--ink);
   background: var(--mint);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.6;
   letter-spacing: 0.07em;
@@ -3573,7 +3576,7 @@ button {
 
 .article-comment-error {
   margin: 10px 0 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.07em;
   color: var(--red);
@@ -3610,7 +3613,7 @@ button {
 }
 
 .article-comment-top time {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: var(--muted);
   letter-spacing: 0.08em;
@@ -3629,7 +3632,7 @@ button {
   padding: 20px;
   border: 1px dashed rgba(28, 25, 27, 0.45);
   text-align: center;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -3647,7 +3650,7 @@ button {
   gap: 9px;
   border: 1px solid var(--rule);
   padding: 10px 14px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3679,7 +3682,7 @@ button {
 
 .admin-subscriber-empty p {
   margin: 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   line-height: 1.8;
   letter-spacing: 0.08em;
@@ -3700,14 +3703,14 @@ button {
 }
 
 .admin-account-label {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.14em;
   color: var(--red);
 }
 
 .admin-account-email {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.03em;
 }
@@ -3751,7 +3754,7 @@ button {
 }
 
 .admin-stat-label {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
   color: var(--muted);
@@ -3783,7 +3786,7 @@ button {
 .admin-number {
   align-self: flex-start;
   padding-top: 3px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--red);
@@ -3794,7 +3797,7 @@ button {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -3825,7 +3828,7 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 430px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: #918b88;
 }
@@ -3836,7 +3839,7 @@ button {
   gap: 7px;
   padding: 7px 10px;
   border: 1px solid currentColor;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -3883,7 +3886,7 @@ button {
   padding: 10px 15px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   transition: transform 160ms ease,
@@ -3908,7 +3911,7 @@ button {
   justify-content: center;
   gap: 9px;
   padding: 0 17px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   transition: background 160ms ease,
@@ -4012,7 +4015,7 @@ button {
 }
 
 .admin-category-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--red);
   flex-shrink: 0;
@@ -4027,7 +4030,7 @@ button {
 
 .admin-category-slug {
   margin-left: auto;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: var(--muted);
 }
@@ -4094,7 +4097,7 @@ button {
   padding: 0 16px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   transition: all 160ms ease;
@@ -4116,7 +4119,7 @@ button {
   padding: 0 18px;
   border: 1px solid var(--rule);
   background: var(--pink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -4150,7 +4153,7 @@ button {
 .admin-section-title .page-no {
   margin-top: 7px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   flex-shrink: 0;
@@ -4201,7 +4204,7 @@ button {
 
 .admin-row-number {
   padding-top: 3px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   color: var(--red);
 }
@@ -4215,7 +4218,7 @@ button {
   align-items: center;
   gap: 7px;
   margin-bottom: 7px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -4233,7 +4236,7 @@ button {
 
 .admin-row-slug {
   margin: 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: var(--muted);
 }
@@ -4247,7 +4250,7 @@ button {
   padding: 6px 9px;
   border: 1px solid var(--rule);
   background: rgba(239, 213, 121, 0.28);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -4274,7 +4277,7 @@ button {
   padding: 0 11px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.06em;
   transition: all 160ms ease;
@@ -4343,7 +4346,7 @@ button {
 
 .admin-empty p {
   margin: 0 0 22px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
 }
@@ -4356,7 +4359,7 @@ button {
   padding: 9px 13px;
   background: var(--pink);
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
 }
@@ -4374,7 +4377,7 @@ button {
   padding-bottom: 12px;
   border-bottom: 1px solid rgba(41, 36, 40, 0.28);
   padding: 13px 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -4389,7 +4392,7 @@ button {
 }
 
 .admin-comment-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   color: var(--red);
   padding-top: 3px;
@@ -4408,7 +4411,7 @@ button {
 
 .admin-comment-meta {
   margin-bottom: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.5;
   letter-spacing: 0.07em;
@@ -4428,7 +4431,7 @@ button {
 }
 
 .admin-comment-article {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -4449,7 +4452,7 @@ button {
   padding: 0 10px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   cursor: pointer;
 }
@@ -4465,7 +4468,7 @@ button {
 
 .admin-comments-empty {
   padding: 26px 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -4480,7 +4483,7 @@ button {
 }
 
 .admin-comments-empty p {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.7;
   color: var(--muted);
@@ -4519,7 +4522,7 @@ button {
 .admin-category-row > span:first-child {
   grid-row: 1 / 3;
   align-self: center;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--red);
 }
@@ -4532,7 +4535,7 @@ button {
 }
 
 .admin-category-row > span:last-child {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   color: var(--muted);
 }
@@ -4546,7 +4549,7 @@ button {
   padding: 0 15px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -4579,21 +4582,21 @@ button {
 }
 
 .admin-subscriber-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--red);
   letter-spacing: 0.08em;
 }
 
 .admin-subscriber-email {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.02em;
   word-break: break-word;
 }
 
 .admin-subscriber-date {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
   text-align: right;
@@ -4605,7 +4608,7 @@ button {
   justify-self: start;
   padding: 6px 8px;
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 7px;
 }
 
@@ -4768,7 +4771,7 @@ button {
 
 .admin-featured-summary strong {
   display: block;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
 }
@@ -4777,7 +4780,7 @@ button {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.62rem;
   line-height: 1.5;
 }
@@ -4795,7 +4798,7 @@ button {
   padding: 5px 8px;
   background: var(--yellow);
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.58rem;
   letter-spacing: 0.08em;
 }
@@ -4859,7 +4862,7 @@ button {
   gap: 8px;
   color: var(--ink);
   text-decoration: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.12em;
   margin-bottom: 65px;
@@ -4871,7 +4874,7 @@ button {
 }
 
 .ask-kicker {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.16em;
   margin-bottom: 22px;
@@ -4912,7 +4915,7 @@ button {
 }
 
 .ask-form-label {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.16em;
   margin-bottom: 32px;
@@ -4931,7 +4934,7 @@ button {
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.13em;
 }
@@ -5003,7 +5006,7 @@ button {
   border-radius: 0;
   background: var(--ink);
   color: var(--paper);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.12em;
   cursor: pointer;
@@ -5025,7 +5028,7 @@ button {
 
 .ask-note {
   max-width: 190px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   line-height: 1.6;
   letter-spacing: 0.08em;
@@ -5037,7 +5040,7 @@ button {
   padding: 17px 18px;
   border: 1px solid var(--rule);
   background: var(--paper2);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   line-height: 1.5;
@@ -5054,7 +5057,7 @@ button {
   gap: 20px;
   padding: 22px 6vw;
   border-top: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -5111,7 +5114,7 @@ button {
   display: block;
   flex-shrink: 0;
   padding-top: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -5119,7 +5122,7 @@ button {
 
 .admin-submissions-section .section-kicker {
   margin-bottom: 14px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.16em;
   color: var(--red);
@@ -5163,13 +5166,13 @@ button {
 }
 
 .admin-submissions-section .admin-comments-summary strong {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 14px;
   font-weight: 400;
 }
 
 .admin-submissions-section .admin-comments-summary span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -5197,7 +5200,7 @@ button {
 }
 
 .admin-submission-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   color: var(--muted);
   padding-top: 4px;
@@ -5213,7 +5216,7 @@ button {
   align-items: center;
   gap: 9px;
   margin-bottom: 13px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -5238,7 +5241,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   color: var(--muted);
   flex-wrap: wrap;
@@ -5266,7 +5269,7 @@ button {
   border-radius: 0;
   background: var(--paper2);
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
   cursor: pointer;
@@ -5294,7 +5297,7 @@ button {
   border-radius: 0;
   background: transparent;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
   cursor: pointer;
@@ -5345,7 +5348,7 @@ button {
 
 .admin-submissions-section .admin-comments-empty p {
   margin: 0;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.7;
   letter-spacing: 0.12em;
@@ -5364,7 +5367,7 @@ button {
 }
 
 .like-count {
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 9px !important;
 }
 
@@ -5474,7 +5477,7 @@ button {
   color: var(--ink);
   border: 1px solid var(--ink);
   border-radius: 20px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -5511,7 +5514,7 @@ button {
   border-right: none;
   cursor: pointer;
   z-index: 50;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 7px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -5571,7 +5574,7 @@ button {
 
 .article-related-header .section-kicker {
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -5829,7 +5832,7 @@ button {
   background: transparent;
   backdrop-filter: none;
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -5861,7 +5864,7 @@ button {
   border-radius: 0;
   background: transparent;
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -5921,7 +5924,7 @@ button {
 }
 
 .writer-secret-toggle-copy strong {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   font-weight: 600;
@@ -5980,7 +5983,7 @@ button {
   align-items: center;
   gap: 8px;
   margin-bottom: 18px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.14em;
   color: var(--red);
@@ -6022,7 +6025,7 @@ button {
   padding: 4px 7px;
   background: var(--pink);
   border: 1px solid var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -6054,7 +6057,7 @@ button {
 .article-marginalia-note {
   margin: 0;
   color: var(--ink);
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 14px;
   line-height: 1.55;
   display: block;
@@ -6132,7 +6135,7 @@ button {
 }
 
 .saved-kicker {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.17em;
   color: var(--red);
@@ -6142,7 +6145,7 @@ button {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.15em;
 }
@@ -6169,7 +6172,7 @@ button {
 
 .saved-page-number {
   margin-top: 20px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   color: var(--muted);
   letter-spacing: 0.08em;
@@ -6216,7 +6219,7 @@ button {
 .saved-hero-note p {
   margin: 22px 0 0;
   color: var(--muted);
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -6228,7 +6231,7 @@ button {
   justify-content: space-between;
   align-items: center;
   padding-top: 22px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.16em;
 }
@@ -6267,7 +6270,7 @@ button {
   display: block;
   margin-bottom: 22px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.18em;
 }
@@ -6312,7 +6315,7 @@ button {
 }
 
 .saved-empty-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--muted);
@@ -6336,7 +6339,7 @@ button {
   display: block;
   margin-bottom: 25px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.16em;
 }
@@ -6378,7 +6381,7 @@ button {
   border: 1px solid var(--ink);
   color: var(--ink);
   text-decoration: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.12em;
   transition: background 0.2s ease,
@@ -6403,14 +6406,14 @@ button {
 .saved-empty-side > span:first-child {
   display: block;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.16em;
 }
 
 .saved-empty-side p {
   margin: 17px 0;
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 20px;
   line-height: 1.4;
 }
@@ -6440,7 +6443,7 @@ button {
 .saved-content-number {
   padding-top: 10px;
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
 }
 
@@ -6448,7 +6451,7 @@ button {
   display: block;
   margin-bottom: 18px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.16em;
 }
@@ -6481,7 +6484,7 @@ button {
 
 .saved-content-meta small {
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.15em;
 }
@@ -6503,7 +6506,7 @@ button {
   margin-bottom: 42px !important;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.12em;
   line-height: 1.5;
@@ -6514,7 +6517,7 @@ button {
   margin: 0 !important;
   padding: 0 !important;
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.15em;
 }
@@ -6525,7 +6528,7 @@ button {
   gap: 8px;
   color: var(--ink);
   text-decoration: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -6556,14 +6559,14 @@ button {
 
 .saved-endnote p {
   margin: 0;
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 14px;
   line-height: 1.5;
 }
 
 .saved-endnote a {
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
   text-decoration: none;
@@ -6639,7 +6642,7 @@ button {
   grid-template-columns: 1fr 1fr 1fr;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.13em;
   line-height: 1.5;
@@ -6667,7 +6670,7 @@ button {
 
 .cover-small-word {
   margin-bottom: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.4em;
 }
@@ -6746,7 +6749,7 @@ button {
   min-height: 140px;
   padding-top: 22px;
   border-top: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.6;
   letter-spacing: 0.12em;
@@ -6770,7 +6773,7 @@ button {
   position: absolute;
   right: 6vw;
   top: 50px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.15em;
 }
@@ -6836,7 +6839,7 @@ button {
   gap: 9px;
   color: var(--red);
   text-decoration: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -6862,7 +6865,7 @@ button {
   align-items: center;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.14em;
   margin-bottom: 35px;
@@ -6923,7 +6926,7 @@ button {
   position: absolute;
   top: 18px;
   left: 18px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
   background: var(--paper);
@@ -6938,7 +6941,7 @@ button {
   padding: 12px 15px;
   background: var(--pink);
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
   transform: rotate(-5deg);
@@ -6957,7 +6960,7 @@ button {
   gap: 12px;
   align-items: center;
   margin-bottom: 30px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -6990,7 +6993,7 @@ button {
   border-top: 1px solid var(--rule);
   display: flex;
   justify-content: space-between;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.12em;
 }
@@ -7040,7 +7043,7 @@ button {
 
 .home-category > span {
   color: rgba(245, 238, 223, 0.5);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
 }
 
@@ -7173,7 +7176,7 @@ button {
   justify-content: center;
   background: var(--paper);
   border: 1px solid var(--rule);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   place-items: center;
 }
@@ -7185,7 +7188,7 @@ button {
 
 .home-story-meta {
   margin-bottom: 13px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.13em;
   color: var(--red);
@@ -7210,7 +7213,7 @@ button {
 }
 
 .home-story-read {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.14em;
   border-bottom: 1px solid var(--ink);
@@ -7240,7 +7243,7 @@ button {
   position: absolute;
   top: 40px;
   left: 7vw;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.15em;
   transform: rotate(-4deg);
@@ -7316,7 +7319,7 @@ button {
   color: var(--paper);
   text-decoration: none;
   background: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.13em;
   position: relative;
@@ -7395,7 +7398,7 @@ button {
 .home-newsletter-form label {
   display: block;
   margin-bottom: 10px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.14em;
 }
@@ -7438,7 +7441,7 @@ button {
   padding: 23px 7vw;
   display: flex;
   justify-content: space-between;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.15em;
   color: var(--paper);
@@ -7676,7 +7679,7 @@ button {
   justify-self: end;
   text-align: center;
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.6;
   letter-spacing: 0.12em;
@@ -7780,7 +7783,7 @@ button {
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.1em;
   text-decoration: none;
@@ -7791,7 +7794,7 @@ button {
 }
 
 .confessions-issue {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.16em;
 }
@@ -7804,7 +7807,7 @@ button {
 .confessions-kicker {
   margin-bottom: 25px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -7819,7 +7822,7 @@ button {
   display: block;
   margin-left: 7px;
   margin-bottom: 8px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 12px;
   letter-spacing: 0.18em;
 }
@@ -7881,13 +7884,13 @@ button {
   position: absolute;
   right: 8%;
   bottom: 75px;
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 15px;
   transform: rotate(-5deg);
 }
 
 .confessions-number {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 11px;
   letter-spacing: 0.1em;
 }
@@ -7899,7 +7902,7 @@ button {
 .confessions-form label {
   display: block;
   margin-bottom: 15px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -7915,7 +7918,7 @@ button {
 }
 
 .confessions-form-bottom > span {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   line-height: 1.5;
   letter-spacing: 0.1em;
@@ -7937,7 +7940,7 @@ button {
   margin-top: 18px;
   padding: 12px 15px;
   border: 1px solid var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.1em;
 }
@@ -7975,7 +7978,7 @@ button {
 }
 
 .confessions-count {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -8040,7 +8043,7 @@ button {
 }
 
 .confession-card-top {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   letter-spacing: 0.1em;
 }
@@ -8060,7 +8063,7 @@ button {
 .confession-card-bottom {
   padding-top: 15px;
   border-top: 1px solid rgba(28, 25, 27, 0.35);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em;
 }
@@ -8075,7 +8078,7 @@ button {
 }
 
 .confessions-loading {
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.15em;
 }
@@ -8148,7 +8151,7 @@ button {
   padding: 13px 18px;
   border: 1px solid var(--ink);
   color: var(--ink);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.1em;
   text-decoration: none;
@@ -8231,7 +8234,7 @@ button {
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -8248,7 +8251,7 @@ button {
   right: 6vw;
   bottom: 38px;
   color: rgba(28, 25, 27, 0.35);
-  font-family: "Pacifico", cursive;
+  font-family: "Fraunces", Georgia, serif;
   font-size: 14px;
   transform: rotate(-4deg);
   pointer-events: none;
@@ -8374,7 +8377,7 @@ button {
   gap: 6px;
   min-height: 38px;
   padding: 0 13px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -8501,7 +8504,7 @@ button {
   flex-shrink: 0;
   border: 1px solid var(--rule);
   border-radius: 50%;
-  font: 11px "DM Mono", monospace;
+  font: 11px "DM Sans", sans-serif;
   transform: rotate(-8deg);
 }
 
@@ -8542,14 +8545,14 @@ button {
 }
 
 .article-receipts-stamp span {
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.12em;
 }
 
 .article-receipts-stamp strong {
   margin-top: 5px;
   color: var(--red);
-  font: 14px "DM Mono", monospace;
+  font: 14px "DM Sans", sans-serif;
 }
 
 .article-receipts-board {
@@ -8579,7 +8582,7 @@ button {
   top: 17px;
   left: 22px;
   color: var(--muted);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.13em;
 }
 
@@ -8627,7 +8630,7 @@ button {
 .article-receipt-number {
   margin-bottom: 9px;
   color: var(--muted);
-  font: 10px "DM Mono", monospace;
+  font: 10px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
 }
 
@@ -8637,7 +8640,7 @@ button {
   padding: 5px 8px;
   background: var(--pink);
   border: 1px solid var(--rule);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.12em;
 }
 
@@ -8696,7 +8699,7 @@ button {
 
 .article-receipt-details span {
   color: var(--muted);
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
   line-height: 1.5;
 }
 
@@ -8714,7 +8717,7 @@ button {
   color: var(--ink);
   border-bottom: 1px solid var(--ink);
   text-decoration: none;
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: 0.08em;
 }
 
@@ -8760,7 +8763,7 @@ button {
   gap: 20px;
   padding-top: 18px;
   color: var(--muted);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -8977,7 +8980,7 @@ button {
   position: absolute;
   top: 28px;
   left: 7vw;
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.14em;
   color: var(--muted);
 }
@@ -8994,13 +8997,13 @@ button {
   background: transparent;
   color: var(--ink);
   text-decoration: none;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: transform 180ms ease,
     color 180ms ease;
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
 }
 
 .article-back:hover {
@@ -9015,7 +9018,7 @@ button {
   line-height: 1.5;
   letter-spacing: 0.14em !important;
   color: var(--red) !important;
-  font: 9px "DM Mono", monospace !important;
+  font: 9px "DM Sans", sans-serif !important;
 }
 
 .article-meta {
@@ -9024,7 +9027,7 @@ button {
   margin-bottom: 34px !important;
   line-height: 1.5;
   letter-spacing: 0.1em !important;
-  font: 8px "DM Mono", monospace !important;
+  font: 8px "DM Sans", sans-serif !important;
   color: var(--muted);
 }
 
@@ -9072,7 +9075,7 @@ button {
   left: -32px;
   top: 0;
   color: var(--red);
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
 }
 
 .article-cover-wrap::after {
@@ -9081,7 +9084,7 @@ button {
   right: 0;
   bottom: -25px;
   color: var(--muted);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -9142,7 +9145,7 @@ button {
   letter-spacing: 0.12em;
   margin-bottom: 7px;
   color: var(--muted);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
 }
 
 .article-sidebar-item strong {
@@ -9189,7 +9192,7 @@ button {
   display: block;
   margin-bottom: 14px;
   color: var(--red);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.14em;
 }
 
@@ -9265,7 +9268,7 @@ button {
   right: 0;
   top: 7px;
   color: var(--muted);
-  font: 7px "DM Mono", monospace;
+  font: 7px "DM Sans", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -9326,12 +9329,12 @@ button {
   border-radius: 0 !important;
   background: var(--paper2);
   color: var(--ink) !important;
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 9px !important;
   letter-spacing: 0.08em;
   cursor: pointer;
   min-height: 42px;
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   transition: transform 180ms ease,
     background 180ms ease;
 }
@@ -9349,7 +9352,7 @@ button {
 
 .article-reaction-label {
   margin-bottom: 0 !important;
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 9px !important;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -9357,7 +9360,7 @@ button {
   order: 2 !important;
   margin-top: 13px;
   line-height: 1.6 !important;
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
 }
 
 .article-comments {
@@ -9403,14 +9406,14 @@ button {
   border-top: 1px solid var(--rule);
   text-align: center;
   color: var(--red) !important;
-  font: 9px "DM Mono", monospace !important;
+  font: 9px "DM Sans", sans-serif !important;
   letter-spacing: 0.12em;
   margin-top: 90px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 15px;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   padding: 28px 0 !important;
 }
@@ -9554,7 +9557,7 @@ button {
   display: block;
   margin-bottom: 20px;
   color: var(--red);
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: 0.14em;
   grid-column: 1 / -1;
 }
@@ -9569,13 +9572,13 @@ button {
   gap: 8px;
   border: 1px solid var(--rule) !important;
   background: var(--paper2) !important;
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.1em !important;
   transition: background 180ms ease,
     transform 180ms ease,
     box-shadow 180ms ease;
-  font: 8px "DM Mono", monospace !important;
+  font: 8px "DM Sans", sans-serif !important;
   grid-column: 1 / -1;
 }
 
@@ -10066,7 +10069,7 @@ button {
   padding-right: 9px !important;
   border-right: 1px solid rgba(41, 36, 40, 0.22) !important;
   color: var(--red) !important;
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 8px !important;
   font-weight: 500 !important;
   letter-spacing: 0.14em !important;
@@ -10193,7 +10196,7 @@ button {
   margin: 0 3px 0 0 !important;
   padding: 0 !important;
   color: var(--ink) !important;
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 9px !important;
   font-weight: 500 !important;
   letter-spacing: 0.13em !important;
@@ -11142,13 +11145,13 @@ button {
 }
 
 .writer-marginalia-number {
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: .12em;
   color: var(--red);
 }
 
 .writer-marginalia-hand-label {
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: .12em;
   color: var(--muted);
 }
@@ -11263,7 +11266,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-  font: 9px "DM Mono", monospace;
+  font: 9px "DM Sans", sans-serif;
   letter-spacing: .1em;
 }
 
@@ -11277,7 +11280,7 @@ button {
   align-items: center;
   gap: 10px;
   margin-top: 10px;
-  font: 8px "DM Mono", monospace;
+  font: 8px "DM Sans", sans-serif;
   letter-spacing: .1em;
 }
 
@@ -11291,7 +11294,7 @@ button {
   display: block;
   margin-top: 11px;
   color: var(--muted);
-  font: 7px "DM Mono", monospace;
+  font: 7px "DM Sans", sans-serif;
   letter-spacing: .08em;
   line-height: 1.5;
   text-transform: uppercase;
@@ -11330,13 +11333,13 @@ button {
   display: block;
   margin-bottom: 7px;
   color: var(--muted);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 9px;
   font-weight: 600;
   letter-spacing: .16em;
   line-height: 1.2;
   text-transform: uppercase;
-  font: 600 9px "DM Mono", monospace;
+  font: 600 9px "DM Sans", sans-serif;
 }
 
 .article-marginalia-note, .article-marginalia-note p {
@@ -11576,7 +11579,7 @@ button {
   display: inline-block;
   margin-left: 5px;
   color: var(--red);
-  font-family: "DM Mono",
+  font-family: "DM Sans", sans-serif,
     monospace;
   font-size: 11px;
   transition: transform 0.18s ease;
@@ -11660,7 +11663,7 @@ button {
   gap: 5px;
   margin-bottom: 5px;
   color: var(--red);
-  font-family: "DM Mono",
+  font-family: "DM Sans", sans-serif,
       monospace;
   font-size: 8px;
   font-weight: 600;
@@ -11745,7 +11748,7 @@ button {
   letter-spacing: .08em;
   margin-left: 4px;
   transition: transform 0.2s ease;
-  font: 10px "DM Mono", monospace;
+  font: 10px "DM Sans", sans-serif;
 }
 
 .article-marginalia-layer .article-marginalia:hover .article-marginalia-note {
@@ -11806,7 +11809,7 @@ button {
   display: flex;
   margin-bottom: 5px;
   color: var(--red);
-  font-family: "DM Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   font-size: 8px;
   letter-spacing: 0.08em;
   line-height: 1;
@@ -11814,7 +11817,7 @@ button {
   gap: 5px;
   font-weight: 600;
   text-transform: uppercase;
-  font: 10px "DM Mono", monospace;
+  font: 10px "DM Sans", sans-serif;
 }
 
 @media (min-width: 1200px) {
@@ -13069,7 +13072,7 @@ button {
 .home-category > span {
   min-width: 0 !important;
 
-  font-family: "DM Mono", monospace !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 8px !important;
 
   white-space: nowrap !important;

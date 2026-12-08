@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import Ticker from "./components/Ticker";
+import NewIssueToast from "./components/NewIssueToast";
+import { AskProvider } from "./components/AskPopup";
 
 import Home from "./pages/Home";
 import Articles from "./pages/Articles";
@@ -20,6 +23,8 @@ import AdminInsights from "./pages/AdminInsights";
 export default function App() {
   return (
     <BrowserRouter>
+      <AskProvider>
+      <Ticker />
       <Navbar />
 
       <Routes>
@@ -92,6 +97,8 @@ export default function App() {
       </Routes>
 
       <Footer />
+      <NewIssueToast />
+      </AskProvider>
     </BrowserRouter>
   );
 }

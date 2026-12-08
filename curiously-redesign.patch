@@ -1,0 +1,4378 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 03eb8ae..ec0922e 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
+ 
+ import Navbar from "./components/Navbar";
+ import Footer from "./components/Footer";
++import Ticker from "./components/Ticker";
++import NewIssueToast from "./components/NewIssueToast";
++import { AskProvider } from "./components/AskPopup";
+ 
+ import Home from "./pages/Home";
+ import Articles from "./pages/Articles";
+@@ -20,6 +23,8 @@ import AdminInsights from "./pages/AdminInsights";
+ export default function App() {
+   return (
+     <BrowserRouter>
++      <AskProvider>
++      <Ticker />
+       <Navbar />
+ 
+       <Routes>
+@@ -92,6 +97,8 @@ export default function App() {
+       </Routes>
+ 
+       <Footer />
++      <NewIssueToast />
++      </AskProvider>
+     </BrowserRouter>
+   );
+ }
+\ No newline at end of file
+diff --git a/src/components/AskPopup.jsx b/src/components/AskPopup.jsx
+new file mode 100644
+index 0000000..02fd7d2
+--- /dev/null
++++ b/src/components/AskPopup.jsx
+@@ -0,0 +1,139 @@
++import { useEffect, useState } from "react";
++import { supabase } from "../supabase";
++import { AskContext } from "./askContext";
++
++export function ThanksModal({ title, body, onClose }) {
++  useEffect(() => {
++    function onKey(event) {
++      if (event.key === "Escape") onClose();
++    }
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  }, [onClose]);
++
++  return (
++    <div className="hx-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
++      <div className="hx-modal hx-modal-thanks" role="dialog" aria-modal="true" aria-label={title}>
++        <svg aria-hidden="true" viewBox="0 0 120 84" width="120" height="84">
++          <g stroke="var(--rule)" strokeWidth="2.5" strokeLinejoin="round">
++            <path d="M58 78C34 78 12 58 10 30C36 34 54 54 58 78Z" fill="var(--paper2)" />
++            <path d="M62 78C86 78 108 58 110 30C84 34 66 54 62 78Z" fill="var(--paper2)" />
++            <path d="M60 80C38 68 36 36 60 4C84 36 82 68 60 80Z" fill="var(--red)" />
++            <path d="M60 80C50 66 50 40 60 24C70 40 70 66 60 80Z" fill="var(--yellow)" />
++          </g>
++        </svg>
++        <h3>{title}</h3>
++        <p>{body}</p>
++        <button type="button" className="hx-btn hx-btn-dark" onClick={onClose} autoFocus>
++          Close
++        </button>
++      </div>
++    </div>
++  );
++}
++
++export function AskProvider({ children }) {
++  const [open, setOpen] = useState(false);
++  const [thanks, setThanks] = useState(false);
++  const [name, setName] = useState("");
++  const [message, setMessage] = useState("");
++  const [status, setStatus] = useState("");
++  const [sending, setSending] = useState(false);
++
++  useEffect(() => {
++    if (!open) return;
++    function onKey(event) {
++      if (event.key === "Escape") setOpen(false);
++    }
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  }, [open]);
++
++  async function handleSubmit(event) {
++    event.preventDefault();
++
++    const text = message.trim();
++    if (!text) {
++      setStatus("PLEASE TELL US WHAT'S ON YOUR MIND.");
++      return;
++    }
++
++    setSending(true);
++    setStatus("SENDING...");
++
++    // Same table and shape as the /ask page.
++    const { error } = await supabase.from("submissions").insert({
++      name: name.trim() || null,
++      email: null,
++      type: "QUESTION",
++      message: text,
++      status: "new",
++    });
++
++    setSending(false);
++
++    if (error) {
++      console.error("Submission error:", error);
++      setStatus("SOMETHING WENT WRONG. PLEASE TRY AGAIN.");
++      return;
++    }
++
++    setName("");
++    setMessage("");
++    setStatus("");
++    setOpen(false);
++    setThanks(true);
++  }
++
++  return (
++    <AskContext.Provider value={{ openAsk: () => setOpen(true) }}>
++      {children}
++
++      {open && (
++        <div className="hx-overlay" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
++          <form className="hx-modal" role="dialog" aria-modal="true" aria-label="Ask Curiously" onSubmit={handleSubmit}>
++            <i className="hx-tape" aria-hidden="true" />
++            <button type="button" className="hx-modal-close" aria-label="Close" onClick={() => setOpen(false)}>
++              ×
++            </button>
++
++            <span className="hx-script">got a question?</span>
++            <h3>Ask Curiously</h3>
++
++            <label htmlFor="hx-ask-name">YOUR NAME (OPTIONAL)</label>
++            <input id="hx-ask-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
++
++            <label htmlFor="hx-ask-message">WHAT ARE YOU WONDERING?</label>
++            <textarea
++              id="hx-ask-message"
++              rows="4"
++              placeholder="Why does…"
++              value={message}
++              onChange={(e) => setMessage(e.target.value)}
++              autoFocus
++            />
++
++            {status && <p className="hx-modal-status">{status}</p>}
++
++            <div className="hx-modal-actions">
++              <button type="button" className="hx-btn hx-btn-ghost" onClick={() => setOpen(false)}>
++                Cancel
++              </button>
++              <button type="submit" className="hx-btn hx-btn-primary" disabled={sending}>
++                {sending ? "Sending…" : "Send it"}
++              </button>
++            </div>
++          </form>
++        </div>
++      )}
++
++      {thanks && (
++        <ThanksModal
++          title="Question sent!"
++          body="We read every one. Yours might become a story."
++          onClose={() => setThanks(false)}
++        />
++      )}
++    </AskContext.Provider>
++  );
++}
+diff --git a/src/components/Doodles.jsx b/src/components/Doodles.jsx
+new file mode 100644
+index 0000000..b7c97ad
+--- /dev/null
++++ b/src/components/Doodles.jsx
+@@ -0,0 +1,54 @@
++/* Decorative SVGs from the moodboard: sparkles, lotus, paisley, starburst. */
++
++export function Sparkle({ color = "var(--red)", className = "", style }) {
++  return (
++    <svg aria-hidden="true" viewBox="0 0 24 24" className={`hx-float ${className}`} style={style}>
++      <path
++        d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"
++        fill={color}
++      />
++    </svg>
++  );
++}
++
++export function Lotus({ className = "", style }) {
++  return (
++    <svg aria-hidden="true" viewBox="0 0 120 84" className={`hx-float ${className}`} style={style}>
++      <g stroke="var(--rule)" strokeWidth="2.5" strokeLinejoin="round">
++        <path d="M58 78C34 78 12 58 10 30C36 34 54 54 58 78Z" fill="var(--pink)" />
++        <path d="M62 78C86 78 108 58 110 30C84 34 66 54 62 78Z" fill="var(--pink)" />
++        <path d="M60 80C38 68 36 36 60 4C84 36 82 68 60 80Z" fill="var(--red)" />
++        <path d="M60 80C50 66 50 40 60 24C70 40 70 66 60 80Z" fill="var(--yellow)" />
++      </g>
++    </svg>
++  );
++}
++
++export function Paisley({ fill = "var(--yellow)", className = "", style }) {
++  return (
++    <svg aria-hidden="true" viewBox="0 0 100 100" className={className} style={style}>
++      <path
++        d="M22 92C-2 70 6 22 48 10C84 2 98 42 70 60C52 70 44 52 56 44C64 38 54 28 44 38C30 54 42 80 22 92Z"
++        fill={fill}
++        stroke="var(--rule)"
++        strokeWidth="3"
++      />
++      <circle cx="66" cy="34" r="5" fill="var(--paper2)" stroke="var(--rule)" strokeWidth="2" />
++    </svg>
++  );
++}
++
++export function Starburst({ lines = ["NEW", "ISSUE"], className = "", style }) {
++  return (
++    <svg aria-hidden="true" viewBox="0 0 100 100" className={`hx-float ${className}`} style={style}>
++      <polygon
++        fill="var(--pink)"
++        stroke="var(--rule)"
++        strokeWidth="1.5"
++        points="50,0 59,14 74,6 77,23 94,22 88,38 100,50 88,62 94,78 77,77 74,94 59,86 50,100 41,86 26,94 23,77 6,78 12,62 0,50 12,38 6,22 23,23 26,6 41,14"
++      />
++      <text x="50" y="47" textAnchor="middle" fontFamily="DM Sans" fontWeight="700" fontSize="11" fill="var(--ink)">{lines[0]}</text>
++      <text x="50" y="61" textAnchor="middle" fontFamily="DM Sans" fontWeight="700" fontSize="11" fill="var(--ink)">{lines[1]}</text>
++    </svg>
++  );
++}
+diff --git a/src/components/NewIssueToast.jsx b/src/components/NewIssueToast.jsx
+new file mode 100644
+index 0000000..17f41f9
+--- /dev/null
++++ b/src/components/NewIssueToast.jsx
+@@ -0,0 +1,47 @@
++import { useEffect, useState } from "react";
++import { Link, useLocation } from "react-router-dom";
++
++const KEY = "curiously-toast-dismissed";
++
++export default function NewIssueToast() {
++  const { pathname } = useLocation();
++  const [ready, setReady] = useState(false);
++  const [dismissed, setDismissed] = useState(() => {
++    try {
++      return sessionStorage.getItem(KEY) === "1";
++    } catch {
++      return false; // storage unavailable: just show it
++    }
++  });
++
++  useEffect(() => {
++    if (dismissed) return undefined;
++    const timer = setTimeout(() => setReady(true), 1800);
++    return () => clearTimeout(timer);
++  }, [dismissed]);
++
++  function dismiss() {
++    setDismissed(true);
++    try {
++      sessionStorage.setItem(KEY, "1");
++    } catch {
++      /* ignore */
++    }
++  }
++
++  if (!ready || dismissed || pathname !== "/") return null;
++
++  return (
++    <aside className="hx-toast" aria-label="New issue">
++      <i className="hx-tape" aria-hidden="true" />
++      <button type="button" className="hx-toast-close" aria-label="Dismiss" onClick={dismiss}>
++        ×
++      </button>
++      <span className="hx-script">psst… new issue!</span>
++      <p>Issue No. 001 just dropped. Come take a look.</p>
++      <Link to="/articles" onClick={dismiss}>
++        READ IT →
++      </Link>
++    </aside>
++  );
++}
+diff --git a/src/components/Ticker.jsx b/src/components/Ticker.jsx
+new file mode 100644
+index 0000000..3b91953
+--- /dev/null
++++ b/src/components/Ticker.jsx
+@@ -0,0 +1,10 @@
++const TEXT =
++  "ASK A QUESTION ✦ CONFESS SOMETHING ✦ FALL DOWN A RABBIT HOLE ✦ NEW ISSUE EVERY MONTH ✦ ";
++
++export default function Ticker() {
++  return (
++    <div className="hx-ticker" aria-hidden="true">
++      <span className="hx-ticker-track">{TEXT.repeat(10)}</span>
++    </div>
++  );
++}
+diff --git a/src/components/askContext.js b/src/components/askContext.js
+new file mode 100644
+index 0000000..43d1ace
+--- /dev/null
++++ b/src/components/askContext.js
+@@ -0,0 +1,7 @@
++import { createContext, useContext } from "react";
++
++export const AskContext = createContext({ openAsk: () => {} });
++
++export function useAsk() {
++  return useContext(AskContext);
++}
+diff --git a/src/main.jsx b/src/main.jsx
+index 0dde5cd..4c7d18e 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -2,6 +2,7 @@ import React from "react";
+ import ReactDOM from "react-dom/client";
+ import App from "./App";
+ import "./styles/global.css";
++import "./styles/theme.css";
+ 
+ ReactDOM.createRoot(document.getElementById("root")).render(
+   <React.StrictMode>
+diff --git a/src/pages/AdminInsights.jsx b/src/pages/AdminInsights.jsx
+index a1f77d0..db3bfa7 100644
+--- a/src/pages/AdminInsights.jsx
++++ b/src/pages/AdminInsights.jsx
+@@ -325,7 +325,7 @@ export default function AdminInsights() {
+               style={{
+                 margin: "8px 0 0",
+                 fontFamily:
+-                  '"DM Mono", monospace',
++                  '"DM Sans", sans-serif',
+                 fontSize: "12px",
+               }}
+             >
+@@ -344,7 +344,7 @@ export default function AdminInsights() {
+               style={{
+                 margin: "8px 0 0",
+                 fontFamily:
+-                  '"DM Mono", monospace',
++                  '"DM Sans", sans-serif',
+                 fontSize: "12px",
+               }}
+             >
+@@ -362,7 +362,7 @@ export default function AdminInsights() {
+               style={{
+                 margin: "8px 0 0",
+                 fontFamily:
+-                  '"DM Mono", monospace',
++                  '"DM Sans", sans-serif',
+                 fontSize: "12px",
+                 wordBreak: "break-word",
+               }}
+@@ -509,7 +509,7 @@ export default function AdminInsights() {
+                     <span
+                       style={{
+                         fontFamily:
+-                          '"DM Mono", monospace',
++                          '"DM Sans", sans-serif',
+                         fontSize: "10px",
+                         color:
+                           "var(--muted)",
+@@ -538,7 +538,7 @@ export default function AdminInsights() {
+                     <span
+                       style={{
+                         fontFamily:
+-                          '"DM Mono", monospace',
++                          '"DM Sans", sans-serif',
+                         fontSize: "9px",
+                         color:
+                           "var(--muted)",
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index 8a2b666..bb7b403 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -1,10 +1,64 @@
+ import { useEffect, useState } from "react";
+ import { Link } from "react-router-dom";
+-import { ArrowRight, Mail } from "lucide-react";
+ import SecretClue from "../components/SecretClue";
++import { useAsk } from "../components/askContext";
++import { ThanksModal } from "../components/AskPopup";
++import { Sparkle, Lotus, Paisley, Starburst } from "../components/Doodles";
+ import { supabase } from "../supabase";
+ 
++const TONES = ["pink", "yellow", "blue", "salmon", "sage", "peach"];
++const TONE_MAP = {
++  pink: "pink",
++  yellow: "yellow",
++  blue: "blue",
++  lavender: "salmon",
++  lav: "salmon",
++  mint: "sage",
++};
++
++function tone(article, index) {
++  return (
++    TONE_MAP[article?.color] ||
++    TONES[index % TONES.length]
++  );
++}
++
++function StoryCard({ article, index, className = "", large = false }) {
++  return (
++    <Link
++      to={`/article/${article.slug}`}
++      className={`hx-card hx-tone-${tone(article, index)} ${className}`}
++    >
++      <span className="hx-bubble">read me →</span>
++
++      {(large || className.includes("hx-photo")) && (
++        <div className="hx-card-image">
++          {article.coverImage ? (
++            <img src={article.coverImage} alt={article.title} />
++          ) : (
++            <div className="hx-ph">{article.category}</div>
++          )}
++        </div>
++      )}
++
++      <div className="hx-card-copy">
++        <span className="hx-pill">{article.category}</span>
++        <h3>{article.title}</h3>
++        {(large || className.includes("hx-photo")) && article.subtitle && (
++          <p>{article.subtitle}</p>
++        )}
++        {article.readTime && (
++          <span className="hx-meta">{article.readTime}</span>
++        )}
++      </div>
++    </Link>
++  );
++}
++
++
+ export default function Home() {
++  const { openAsk } = useAsk();
++  const [showSubThanks, setShowSubThanks] = useState(false);
+   const [articles, setArticles] = useState([]);
+   const [loading, setLoading] = useState(true);
+ 
+@@ -110,665 +164,242 @@ export default function Home() {
+     setSubscribeStatus(
+       "YOU'RE ON THE LIST ✦"
+     );
++    setShowSubThanks(true);
+   }
+ 
+   /*
+-   * FEATURED STORIES
+-   *
+-   * These are controlled from the Admin dashboard.
+-   * Multiple articles can be featured.
++   * Featured story: manually featured in Admin, else the newest.
+    */
+-
+-  const featuredArticles = articles.filter(
+-    (article) => article.featured
+-  );
+-
+-  /*
+-   * If nothing has been manually featured yet,
+-   * use the newest article as the fallback feature.
+-   */
+-
+   const featured =
+-    featuredArticles.length > 0
+-      ? featuredArticles[0]
+-      : articles[0];
+-
+-  /*
+-   * Stories that should appear in Latest Stories.
+-   *
+-   * Remove all featured stories so they don't
+-   * immediately repeat underneath the feature.
+-   */
++    articles.find((article) => article.featured) ||
++    articles[0];
+ 
+-  const featuredIds = new Set(
+-    featuredArticles.map(
+-      (article) => article.id
+-    )
++  const others = articles.filter(
++    (article) => article.id !== featured?.id
+   );
+-
+-  const latest = articles
+-    .filter(
+-      (article) =>
+-        !featuredIds.has(article.id)
+-    )
+-    .slice(0, 6);
++  const sideStories = others.slice(0, 2);
++  const rowStories = others.slice(2, 5);
++
++  const CATEGORIES = [
++    "FASHION",
++    "MUSIC",
++    "ART",
++    "MEDIA",
++    "POLITICS",
++    "STEM",
++  ];
+ 
+   return (
+-    <main className="home-page">
+-
+-      {/* HERO / MAGAZINE COVER */}
+-
+-      <section className="home-cover">
+-
+-        <div className="home-cover-top">
+-
+-          <span>
+-            VOL. 01 / 2026
+-          </span>
+-
+-          <span>
+-            QUESTIONS, EXPERIMENTS &
+-            <br />
+-            TINY OBSESSIONS
+-          </span>
+-
+-          <span>
+-            NO. 001
+-          </span>
+-
+-        </div>
+-
+-        <div className="home-cover-title">
+-
+-          <span className="cover-small-word">
+-            THE
++    <main className="hx-home">
++
++      {/* HERO */}
++      <section className="hx-hero">
++        <Sparkle className="hx-spark" style={{ left: "38%", top: 40, width: 34 }} />
++        <Sparkle className="hx-spark" color="var(--cantaloupe)" style={{ left: "2%", bottom: 36, width: 22 }} />
++        <Sparkle className="hx-spark" color="var(--sage)" style={{ left: "47%", bottom: 90, width: 28 }} />
++
++        <div className="hx-hero-copy">
++          <span className="hx-pill">VOL. 01 / 2026 · NO. 001</span>
++          <span className="hx-secret">
++            <SecretClue
++              to="/article/secret-001"
++              symbol="♡"
++              label="You found something curious."
++            />
+           </span>
+ 
+           <h1>
+-            CURIOUSLY
++            Questions worth falling down the{" "}
++            <span className="hx-squiggle">
++              rabbit hole
++              <svg aria-hidden="true" viewBox="0 0 300 14" preserveAspectRatio="none">
++                <path d="M2 8C20 0 30 14 50 7C70 0 80 14 100 7C120 0 130 14 150 7C170 0 180 14 200 7C220 0 230 14 250 7C270 0 280 14 298 7" />
++              </svg>
++            </span>{" "}
++            for.
+           </h1>
+ 
+-          <span className="cover-heart">
+-  <SecretClue
+-    to="/article/secret-001"
+-    symbol="♡"
+-    label="You found something curious."
+-  />
+-</span>
++          <p>
++            A digital magazine about the things hiding in plain
++            sight: questions, experiments and tiny obsessions.
++          </p>
+ 
++          <div className="hx-actions">
++            <Link to="/articles" className="hx-btn hx-btn-primary">
++              Read the latest issue →
++            </Link>
++            <button type="button" className="hx-btn hx-btn-ghost" onClick={openAsk}>
++              Ask a question
++            </button>
++          </div>
+         </div>
+ 
+-        <div className="home-cover-bottom">
+-
+-          <span>
+-            A DIGITAL MAGAZINE
+-            <br />
+-            ABOUT THE THINGS
+-            <br />
+-            HIDING IN PLAIN SIGHT.
+-          </span>
+-
+-          <span className="cover-question">
+-            ?
+-          </span>
+-
+-          <span className="cover-date">
+-            SEPTEMBER
+-            <br />
+-            2026
+-          </span>
++        <div className="hx-collage">
++          <button type="button" className="hx-badge" onClick={openAsk} aria-label="Ask me anything">
++            <svg viewBox="0 0 130 130" className="hx-spin">
++              <circle cx="65" cy="65" r="63" fill="var(--yellow)" stroke="var(--rule)" strokeWidth="2" />
++              <path id="hx-ring" d="M65,65 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0" fill="none" />
++              <text fontFamily="DM Sans" fontWeight="700" fontSize="10.5" fill="var(--ink)">
++                <textPath href="#hx-ring" textLength="288" lengthAdjust="spacing">ASK ME ANYTHING ✦ ASK ME ANYTHING ✦</textPath>
++              </text>
++            </svg>
++            <span>?</span>
++          </button>
++          <span className="hx-clickme" aria-hidden="true">click me!</span>
++
++          <div className="hx-patch" aria-hidden="true" />
++
++          <div className="hx-polaroid">
++            <i className="hx-tape" aria-hidden="true" />
++            {featured?.coverImage ? (
++              <img src={featured.coverImage} alt={featured.title} />
++            ) : (
++              <div className="hx-ph">this month</div>
++            )}
++            <span className="hx-script">this month’s obsession</span>
++          </div>
+ 
++          <Starburst className="hx-burst" />
++          <Lotus className="hx-lotus" />
+         </div>
+-
+       </section>
+ 
+ 
+-      {/* INTRO */}
+-
+-      <section className="home-intro">
+-
+-        <div className="section-kicker">
+-          WELCOME TO CURIOUSLY
+-        </div>
+-
+-        <div className="home-intro-grid">
+-
++      {/* THIS ISSUE */}
++      <section className="hx-issue">
++        <div className="hx-heading">
+           <h2>
+-            FOR PEOPLE WHO
+-            <br />
+-            <em>
+-              CAN'T LEAVE A QUESTION
+-            </em>
+-            <br />
+-            ALONE.
++            This issue
++            <Sparkle className="hx-spark" style={{ right: -42, top: -8, width: 30 }} />
++            <Sparkle className="hx-spark" color="var(--cantaloupe)" style={{ right: -62, top: 34, width: 18 }} />
+           </h2>
+-
+-          <div>
+-
+-            <p>
+-              CURIOUSLY is a digital magazine
+-              about the things hiding in plain
+-              sight — from internet rabbit holes
+-              to strange data, fashion cycles,
+-              music, culture, and the questions
+-              that keep us thinking.
+-            </p>
+-
+-            <Link
+-              to="/articles"
+-              className="text-arrow"
+-            >
+-              EXPLORE THE MAGAZINE
+-              <ArrowRight size={14} />
+-            </Link>
+-
+-          </div>
+-
++          <Link to="/articles">SEE ALL STORIES →</Link>
+         </div>
+ 
+-      </section>
+-
+-
+-      {/* FEATURED STORY */}
+-
+-      {!loading && featured && (
+-        <section className="home-featured">
+-
+-          <div className="home-section-header">
+-
+-            <div>
+-
+-              <span className="section-kicker">
+-                THE FEATURE
+-              </span>
+-
+-              <span className="section-number">
+-                01 / 01
+-              </span>
+-
+-            </div>
+-
+-            <span>
+-              CURRENT RABBIT HOLE
+-            </span>
+-
+-          </div>
+-
+-
+-          {/* MAIN FEATURE */}
+-
+-          <Link
+-            to={`/article/${featured.slug}`}
+-            className={`home-featured-card home-featured-${
+-              featured.color || "pink"
+-            }`}
+-          >
+-
+-            <div className="home-featured-image">
+-
+-              {featured.coverImage ? (
+-
+-                <img
+-                  src={featured.coverImage}
+-                  alt={featured.title}
+-                />
+-
+-              ) : (
+-
+-                <div className="home-featured-placeholder">
+-                  {featured.category}
+-                </div>
+-
+-              )}
+-
+-              <span className="home-featured-figure">
+-                FIG. 01
+-              </span>
+-
+-              <span className="home-featured-sticker">
+-                READ ME →
+-              </span>
+-
+-            </div>
+-
+-
+-            <div className="home-featured-copy">
+-
+-              <div className="home-featured-meta">
+-
+-                <span>
+-                  {featured.category}
+-                </span>
+-
+-                <span>
+-                  ✦
+-                </span>
+-
+-                <span>
+-                  {featured.format ||
+-                    "FEATURE"}
+-                </span>
+-
+-              </div>
+-
+-              <h2>
+-                {featured.title}
+-              </h2>
+-
+-              <p>
+-                {featured.subtitle}
+-              </p>
+-
+-              <div className="home-featured-footer">
+-
+-                <span>
+-                  {featured.readTime}
+-                </span>
+-
+-                <span>
+-                  READ STORY →
+-                </span>
+-
++        {loading ? (
++          <div className="hx-empty">LOADING THE RABBIT HOLE...</div>
++        ) : !featured ? (
++          <div className="hx-empty">THE FIRST ISSUE IS COMING SOON ✦</div>
++        ) : (
++          <>
++            <div className="hx-bento">
++              <StoryCard article={featured} index={0} className="hx-feature" large />
++
++              <div className="hx-side">
++                {sideStories.map((article, i) => (
++                  <StoryCard key={article.id} article={article} index={i + 1} className="hx-small" />
++                ))}
+               </div>
+-
+             </div>
+ 
+-          </Link>
+-
+-
+-          {/* ADDITIONAL FEATURED STORIES */}
+-
+-          {featuredArticles.length > 1 && (
+-
+-            <div className="home-featured-secondary">
+-
+-              {featuredArticles
+-                .slice(1)
+-                .map(
+-                  (article, index) => (
+-
+-                    <Link
+-                      key={article.id}
+-                      to={`/article/${article.slug}`}
+-                      className={`home-story-card home-story-${
+-                        article.color ||
+-                        "pink"
+-                      }`}
+-                    >
+-
+-                      <div className="home-story-image">
+-
+-                        {article.coverImage ? (
+-
+-                          <img
+-                            src={
+-                              article.coverImage
+-                            }
+-                            alt={
+-                              article.title
+-                            }
+-                          />
+-
+-                        ) : (
+-
+-                          <div className="home-story-placeholder">
+-                            {article.category}
+-                          </div>
+-
+-                        )}
+-
+-                        <span>
+-                          {String(
+-                            index + 2
+-                          ).padStart(2, "0")}
+-                        </span>
+-
+-                      </div>
+-
+-
+-                      <div className="home-story-copy">
+-
+-                        <div className="home-story-meta">
+-                          {article.category}
+-                          {" · "}
+-                          {article.format ||
+-                            "FEATURE"}
+-                        </div>
+-
+-                        <h3>
+-                          {article.title}
+-                        </h3>
+-
+-                        <p>
+-                          {article.subtitle}
+-                        </p>
+-
+-                        <span className="home-story-read">
+-                          READ →
+-                        </span>
+-
+-                      </div>
+-
+-                    </Link>
+-
+-                  )
+-                )}
+-
+-            </div>
+-
+-          )}
+-
+-        </section>
+-      )}
+-
+-
+-      {/* CATEGORIES */}
+-
+-      <section className="home-categories">
+-
+-        <div className="section-kicker">
+-          BROWSE BY CURIOSITY
+-        </div>
+-
+-        <div className="home-category-list">
+-
+-          {[
+-            "FASHION",
+-            "MUSIC",
+-            "ART",
+-            "MEDIA",
+-            "POLITICS",
+-            "STEM",
+-          ].map(
+-            (category, index) => (
+-
+-              <Link
+-                key={category}
+-                to={`/articles?category=${category}`}
+-                className={`home-category home-category-${
+-                  index + 1
+-                }`}
+-              >
+-
+-                <span>
+-                  0{index + 1}
+-                </span>
+-
+-                <strong>
+-                  {category}
+-                </strong>
+-
+-                <ArrowRight size={15} />
+-
+-              </Link>
+-
+-            )
+-          )}
+-
+-        </div>
+-
++            {rowStories.length > 0 && (
++              <div className="hx-row">
++                {rowStories.map((article, i) => (
++                  <StoryCard key={article.id} article={article} index={i + 3} className="hx-photo" />
++                ))}
++              </div>
++            )}
++          </>
++        )}
+       </section>
+ 
+ 
+-      {/* LATEST STORIES */}
+-
+-      <section className="home-latest">
+-
+-        <div className="home-section-header">
+-
++      {/* ASK + CONFESS */}
++      <section className="hx-tiles">
++        <div className="hx-tile hx-tile-ask">
++          <div className="hx-halftone" aria-hidden="true" />
++          <Paisley className="hx-paisley" />
++          <span className="hx-script">got a question?</span>
+           <div>
+-
+-            <span className="section-kicker">
+-              FRESH FROM THE RABBIT HOLE
+-            </span>
+-
+-            <span className="section-number">
+-              02 / 03
+-            </span>
+-
++            <h3>Ask Curiously</h3>
++            <p>Send in something you’ve always wondered. We might turn it into a story.</p>
++            <button type="button" className="hx-btn hx-btn-yellow" onClick={openAsk}>
++              Ask now →
++            </button>
+           </div>
+-
+-          <Link to="/articles">
+-            VIEW ALL →
+-          </Link>
+-
++          <span className="hx-secret hx-secret-q">
++            <SecretClue
++              to="/article/secret-002"
++              symbol="?"
++              label="You found another secret."
++            />
++          </span>
+         </div>
+ 
+-
+-        {loading ? (
+-
+-          <div className="home-loading">
+-            LOADING THE RABBIT HOLE...
+-          </div>
+-
+-        ) : (
+-
+-          <div className="home-latest-grid">
+-
+-            {latest.map(
+-              (article, index) => (
+-
+-                <Link
+-                  to={`/article/${article.slug}`}
+-                  className={`home-story-card home-story-${
+-                    article.color ||
+-                    "pink"
+-                  }`}
+-                  key={article.slug}
+-                >
+-
+-                  <div className="home-story-image">
+-
+-                    {article.coverImage ? (
+-
+-                      <img
+-                        src={
+-                          article.coverImage
+-                        }
+-                        alt={
+-                          article.title
+-                        }
+-                      />
+-
+-                    ) : (
+-
+-                      <div className="home-story-placeholder">
+-                        {article.category}
+-                      </div>
+-
+-                    )}
+-
+-                    <span>
+-                      {String(
+-                        index + 1
+-                      ).padStart(2, "0")}
+-                    </span>
+-
+-                  </div>
+-
+-
+-                  <div className="home-story-copy">
+-
+-                    <div className="home-story-meta">
+-                      {article.category}
+-                      {" · "}
+-                      {article.format ||
+-                        "STORY"}
+-                    </div>
+-
+-                    <h3>
+-                      {article.title}
+-                    </h3>
+-
+-                    <p>
+-                      {article.subtitle}
+-                    </p>
+-
+-                    <span className="home-story-read">
+-                      READ →
+-                    </span>
+-
+-                  </div>
+-
+-                </Link>
+-
+-              )
+-            )}
+-
++        <Link to="/confessions" className="hx-tile hx-tile-confess">
++          <Lotus className="hx-tile-lotus" />
++          <span className="hx-script">shhh…</span>
++          <div>
++            <h3>Confessions</h3>
++            <p>Anonymous, honest and a little bit unhinged. Read them or add your own.</p>
++            <span className="hx-link">READ THEM →</span>
+           </div>
+-
+-        )}
+-
++        </Link>
+       </section>
+ 
+ 
+-      {/* CURIOSITY */}
+-
+-      <section className="home-curiosity">
+-
+-      <span className="cover-question">
+-  <SecretClue
+-    to="/article/secret-002"
+-    symbol="?"
+-    label="You found another secret."
+-    className="secret-clue-large"
+-  />
+-</span>
+-
+-        <div className="section-kicker">
+-          A LITTLE SOMETHING TO THINK ABOUT
++      {/* RABBIT HOLES */}
++      <section className="hx-holes">
++        <h2>Pick a rabbit hole</h2>
++        <div className="hx-chips">
++          {CATEGORIES.map((category, index) => (
++            <Link
++              key={category}
++              to={`/articles?category=${category}`}
++              className={`hx-chip hx-tone-${TONES[index]}`}
++            >
++              {category}
++            </Link>
++          ))}
+         </div>
+-
+-        <h2>
+-          WHAT'S SOMETHING
+-          <br />
+-          <em>
+-            YOU'VE ALWAYS WONDERED?
+-          </em>
+-        </h2>
+-
+-        <p>
+-          Send it our way. It might become
+-          the next rabbit hole.
+-        </p>
+-
+-        <Link
+-          to="/ask"
+-          className="home-curiosity-button"
+-        >
+-          SEND A QUESTION →
+-        </Link>
+-
+       </section>
+ 
+ 
+       {/* NEWSLETTER */}
++      <section className="hx-letter" id="mail">
++        <Paisley className="hx-letter-paisley hx-lp-1" fill="var(--yellow)" />
++        <Paisley className="hx-letter-paisley hx-lp-2" fill="var(--cantaloupe)" />
++        <Sparkle className="hx-spark" style={{ left: "26%", bottom: 50, width: 30 }} />
++        <Sparkle className="hx-spark" color="var(--paper2)" style={{ left: "72%", top: 40, width: 26 }} />
+ 
+-      <section
+-        className="home-newsletter"
+-        id="mail"
+-      >
+-
+-        <div className="home-newsletter-icon">
+-          <Mail size={20} />
+-        </div>
+-
+-        <div className="home-newsletter-copy">
+-
+-          <span className="section-kicker">
+-            THE CURIOUSLY LETTER
+-          </span>
+-
+-          <h2>
+-            A FEW GOOD
+-            <br />
+-            <em>
+-              RABBIT HOLES.
+-            </em>
+-          </h2>
+-
+-          <p>
+-            Occasional stories, experiments,
+-            internet archaeology, and things
+-            worth wondering about.
+-          </p>
+-
+-        </div>
+-
+-
+-        <form
+-          className="home-newsletter-form"
+-          onSubmit={handleSubscribe}
+-        >
+-
+-          <label htmlFor="home-email">
+-            YOUR EMAIL
+-          </label>
+-
+-          <div>
+-
+-            <input
+-              id="home-email"
+-              type="email"
+-              value={email}
+-              onChange={(event) =>
+-                setEmail(
+-                  event.target.value
+-                )
+-              }
+-              placeholder="hello@example.com"
+-              required
+-              autoComplete="email"
+-              disabled={
+-                subscribeStatus ===
+-                "SUBSCRIBING..."
+-              }
+-            />
+-
+-            <button
+-              type="submit"
+-              disabled={
+-                subscribeStatus ===
+-                "SUBSCRIBING..."
+-              }
+-            >
+-              {subscribeStatus ===
+-              "SUBSCRIBING..."
+-                ? "..."
+-                : "→"}
+-            </button>
+-
+-          </div>
+-
+-          {subscribeStatus && (
+-            <p className="home-newsletter-status">
+-              {subscribeStatus}
+-            </p>
+-          )}
+-
++        <h2>
++          Stay <span>curious.</span>
++        </h2>
++        <p>New questions and experiments, straight to your inbox.</p>
++
++        <form className="hx-letter-form" onSubmit={handleSubscribe}>
++          <label htmlFor="home-email" className="hx-sr">YOUR EMAIL</label>
++          <input
++            id="home-email"
++            type="email"
++            value={email}
++            onChange={(event) => setEmail(event.target.value)}
++            placeholder="your@email.com"
++            required
++            autoComplete="email"
++            disabled={subscribeStatus === "SUBSCRIBING..."}
++          />
++          <button
++            type="submit"
++            className="hx-btn hx-btn-dark"
++            disabled={subscribeStatus === "SUBSCRIBING..."}
++          >
++            {subscribeStatus === "SUBSCRIBING..." ? "..." : "Subscribe"}
++          </button>
+         </form>
+ 
++        {subscribeStatus && (
++          <p className="hx-letter-status">{subscribeStatus}</p>
++        )}
+       </section>
+ 
+-
+-      {/* END */}
+-
+-      <section className="home-end">
+-
+-        <span>
+-          MADE WITH CURIOSITY
+-        </span>
+-
+-        <span>
+-          ✦
+-        </span>
+-
+-        <span>
+-          VOL. 01 / 2026
+-        </span>
+-
+-      </section>
+-
++      {showSubThanks && (
++        <ThanksModal
++          title="You’re in!"
++          body="Watch your inbox for the next issue."
++          onClose={() => setShowSubThanks(false)}
++        />
++      )}
+     </main>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/src/styles/global.css b/src/styles/global.css
+index 613ca43..8c70783 100644
+--- a/src/styles/global.css
++++ b/src/styles/global.css
+@@ -1,17 +1,20 @@
+-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap");
++@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600;1,700&display=swap");
+ 
+ :root {
+-  --paper: #f5eedf;
+-  --paper2: #fff9ed;
+-  --ink: #1c191b;
+-  --muted: #706967;
+-  --red: #b9414d;
+-  --pink: #edabc4;
+-  --yellow: #efd579;
+-  --blue: #a9d4dc;
+-  --lav: #c8b8d8;
+-  --mint: #b9d5c4;
+-  --rule: #292428;
++  /* Moodboard palette (pastel) */
++  --paper: #fdf3f5;      /* soft blush page */
++  --paper2: #fff8f5;     /* warm card paper */
++  --ink: #5a2236;        /* plum text */
++  --muted: #8a5d69;
++  --red: #b83a67;        /* rose accent (passes contrast on blush) */
++  --pink: #f6bfd3;       /* starburst pink */
++  --yellow: #fbe3a8;     /* Lemon Posset, softened */
++  --blue: #d6e3e6;       /* Powder Blue */
++  --lav: #eb9a92;        /* Salmon Paste, softened */
++  --mint: #d2c97f;       /* Yellow Green, softened */
++  --cantaloupe: #efb07c; /* Cantaloupe, softened */
++  --sage: #8fbfa3;
++  --rule: #6b2c40;       /* plum lines + hard shadows */
+   font-family: "Libre Baskerville", Georgia, serif;
+   color: var(--ink);
+   background: var(--paper);
+@@ -28,7 +31,7 @@ html {
+ body {
+   margin: 0;
+   background: radial-gradient(
+-      rgba(50, 40, 30, 0.035) 1px,
++      rgba(184, 58, 103, 0.07) 1px,
+       transparent 1px
+     ),
+     var(--paper);
+@@ -71,7 +74,7 @@ button {
+ 
+ .logo > span:first-child {
+   color: var(--red);
+-  font-family: Pacifico;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 0.8rem;
+   line-height: 1;
+ }
+@@ -89,7 +92,7 @@ button {
+ 
+ .nav-issue {
+   text-align: center;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.12em;
+ }
+ 
+@@ -101,7 +104,7 @@ button {
+ }
+ 
+ .navbar nav a {
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -121,7 +124,7 @@ button {
+   grid-template-columns: 1fr 1fr 1fr;
+   border-bottom: 1px solid var(--rule);
+   padding-bottom: 14px;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -148,7 +151,7 @@ button {
+ }
+ 
+ .eyebrow {
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: 0.14em;
+   margin-bottom: 18px;
+ }
+@@ -161,7 +164,7 @@ button {
+ }
+ 
+ .cover-title sup {
+-  font: normal 0.32em Pacifico;
++  font: normal 0.32em "Fraunces", Georgia, serif;
+   color: var(--red);
+   vertical-align: top;
+ }
+@@ -174,7 +177,7 @@ button {
+ }
+ 
+ .cover-title p {
+-  font: 12px "DM Mono";
++  font: 12px "DM Sans", sans-serif;
+   line-height: 1.55;
+   letter-spacing: 0.05em;
+ }
+@@ -189,7 +192,7 @@ button {
+   position: absolute;
+   left: 2%;
+   top: 40%;
+-  font: 8px/1.8 "DM Mono";
++  font: 8px/1.8 "DM Sans", sans-serif;
+   writing-mode: vertical-rl;
+   transform: rotate(180deg);
+ }
+@@ -207,7 +210,7 @@ button {
+   align-items: center;
+   justify-content: center;
+   text-align: center;
+-  font: bold 17px "DM Mono";
++  font: bold 17px "DM Sans", sans-serif;
+   transform: rotate(8deg);
+   box-shadow: 5px 5px 0 var(--rule);
+ }
+@@ -229,7 +232,7 @@ button {
+ .cover-bottom div {
+   display: flex;
+   gap: 10px;
+-  font: 8px/1.45 "DM Mono";
++  font: 8px/1.45 "DM Sans", sans-serif;
+ }
+ 
+ .cover-bottom b {
+@@ -240,7 +243,7 @@ button {
+   display: grid;
+   place-items: center;
+   border: 1px solid var(--rule);
+-  font: 12px "DM Mono";
++  font: 12px "DM Sans", sans-serif;
+ }
+ 
+ .editors-note {
+@@ -257,7 +260,7 @@ button {
+ }
+ 
+ .margin-label, .margin-note {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -283,7 +286,7 @@ button {
+ }
+ 
+ .signature {
+-  font: 26px Pacifico;
++  font: 26px "Fraunces", Georgia, serif;
+   color: var(--red);
+ }
+ 
+@@ -297,11 +300,11 @@ button {
+   position: absolute;
+   right: 5vw;
+   top: 30px;
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+ }
+ 
+ .section-kicker, .article-label {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.14em;
+   color: var(--red);
+ }
+@@ -336,7 +339,7 @@ button {
+   justify-content: space-between;
+   align-items: center;
+   padding: 0 9px;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .browser-screen {
+@@ -349,7 +352,7 @@ button {
+ }
+ 
+ .browser-screen small {
+-  font: 7px "DM Mono";
++  font: 7px "DM Sans", sans-serif;
+ }
+ 
+ .browser-screen h2 {
+@@ -371,7 +374,7 @@ button {
+ }
+ 
+ .caption {
+-  font: 8px/1.5 "DM Mono";
++  font: 8px/1.5 "DM Sans", sans-serif;
+   margin-top: 18px;
+ }
+ 
+@@ -397,7 +400,7 @@ button {
+   background: var(--ink);
+   color: white;
+   padding: 13px 18px;
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   margin-top: 18px;
+ }
+ 
+@@ -416,7 +419,7 @@ button {
+ }
+ 
+ .section-title > span:first-child {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .section-title h2 {
+@@ -468,7 +471,7 @@ button {
+ }
+ 
+ .note small {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .note h3 {
+@@ -481,7 +484,7 @@ button {
+   position: absolute;
+   right: 20px;
+   bottom: 20px;
+-  font: 20px Pacifico;
++  font: 20px "Fraunces", Georgia, serif;
+   color: var(--red);
+ }
+ 
+@@ -516,7 +519,7 @@ button {
+ }
+ 
+ .poll-head {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   padding-bottom: 15px;
+   border-bottom: 1px solid var(--rule);
+ }
+@@ -542,7 +545,7 @@ button {
+ }
+ 
+ .poll-foot {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   margin-top: 18px;
+ }
+ 
+@@ -601,7 +604,7 @@ button {
+   position: absolute;
+   left: 15px;
+   top: 15px;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .latest-art strong {
+@@ -622,7 +625,7 @@ button {
+ }
+ 
+ .latest-copy small, .latest-copy b {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .latest-copy h3 {
+@@ -652,7 +655,7 @@ button {
+ }
+ 
+ .score {
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   margin-top: 30px;
+ }
+ 
+@@ -665,7 +668,7 @@ button {
+ }
+ 
+ .record-label {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   margin-bottom: 20px;
+ }
+ 
+@@ -698,7 +701,7 @@ button {
+ 
+ .record-player > small {
+   display: block;
+-  font: 7px "DM Mono";
++  font: 7px "DM Sans", sans-serif;
+   margin-top: 22px;
+ }
+ 
+@@ -733,7 +736,7 @@ button {
+   margin-top: 15px;
+   padding: 12px;
+   border: 1px solid var(--rule);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .result.correct {
+@@ -749,7 +752,7 @@ button {
+   border: 0;
+   background: none;
+   text-decoration: underline;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .reader-mail {
+@@ -805,20 +808,20 @@ button {
+   background: var(--ink);
+   color: white;
+   padding: 13px 20px;
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   margin-top: 20px;
+ }
+ 
+ .back-cover > small {
+   position: absolute;
+   bottom: 25px;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .footer {
+   padding: 55px 5vw;
+   background: var(--ink);
+-  color: white;
++  color: #fff3f5;
+   display: flex;
+   justify-content: space-between;
+ }
+@@ -836,7 +839,7 @@ button {
+   display: flex;
+   gap: 25px;
+   align-items: flex-end;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   color: #aaa;
+ }
+ 
+@@ -909,7 +912,7 @@ button {
+   background: transparent;
+   padding: 9px 13px;
+   color: var(--ink);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+   transition: background 160ms ease,
+     color 160ms ease,
+@@ -942,7 +945,7 @@ button {
+   outline: 0;
+   background: transparent;
+   color: var(--ink);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.05em;
+ }
+ 
+@@ -1014,7 +1017,7 @@ button {
+   top: 16px;
+   left: 16px;
+   z-index: 5;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+   color: var(--ink);
+ }
+@@ -1026,7 +1029,7 @@ button {
+   z-index: 5;
+   padding-bottom: 3px;
+   border-bottom: 1px solid var(--rule);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+   color: var(--ink);
+ }
+@@ -1059,7 +1062,7 @@ button {
+   bottom: 18px;
+   z-index: 5;
+   color: var(--red);
+-  font: 17px Pacifico;
++  font: 17px "Fraunces", Georgia, serif;
+   transform: rotate(-7deg);
+   transition: transform 180ms ease;
+ }
+@@ -1096,7 +1099,7 @@ button {
+ 
+ .card-meta {
+   color: var(--red);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.07em;
+   text-transform: uppercase;
+ }
+@@ -1154,7 +1157,7 @@ button {
+   place-items: center;
+   padding: 80px 8vw;
+   text-align: center;
+-  font: 10px "DM Mono";
++  font: 10px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+ }
+ 
+@@ -1188,7 +1191,7 @@ button {
+   grid-template-columns: 1fr auto auto;
+   gap: 25px;
+   border-bottom: 1px solid var(--rule);
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+ }
+ 
+@@ -1197,7 +1200,7 @@ button {
+ }
+ 
+ .article-byline {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -1222,7 +1225,7 @@ button {
+ .visual-top, .visual-bottom {
+   display: flex;
+   justify-content: space-between;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+ }
+ 
+@@ -1243,14 +1246,14 @@ button {
+ }
+ 
+ .aside-note {
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   color: var(--red);
+   letter-spacing: 0.12em;
+   margin-bottom: 10px;
+ }
+ 
+ .article-layout aside a {
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   line-height: 1.5;
+ }
+ 
+@@ -1263,7 +1266,7 @@ button {
+   border: 1px solid var(--rule);
+   background: transparent;
+   padding: 10px;
+-  font: 8px "DM Mono";
++  font: 8px "DM Sans", sans-serif;
+   text-align: left;
+ }
+ 
+@@ -1286,7 +1289,7 @@ button {
+   display: block;
+   margin-bottom: 12px;
+   color: var(--red);
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+ }
+ 
+ .article-body section h2 {
+@@ -1325,7 +1328,7 @@ button {
+ }
+ 
+ .not-found a {
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   color: var(--red);
+ }
+ 
+@@ -1336,7 +1339,7 @@ button {
+   align-items: center;
+   justify-content: center;
+   gap: 18px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.12em;
+ }
+@@ -1371,7 +1374,7 @@ button {
+   gap: 10px;
+   border: 1px solid var(--rule);
+   background: var(--mint);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.04em;
+ }
+@@ -1473,7 +1476,7 @@ button {
+   border: 0;
+   background: transparent;
+   padding: 8px 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -1487,7 +1490,7 @@ button {
+ .writer-brand {
+   display: flex;
+   flex-direction: column;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.15;
+   letter-spacing: 0.13em;
+@@ -1515,7 +1518,7 @@ button {
+   justify-content: center;
+   gap: 7px;
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.07em;
+   cursor: pointer;
+@@ -1558,7 +1561,7 @@ button {
+   justify-content: space-between;
+   gap: 15px;
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.04em;
+ }
+@@ -1639,7 +1642,7 @@ button {
+   display: flex;
+   align-items: center;
+   gap: 4px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+ }
+@@ -1652,7 +1655,7 @@ button {
+   outline: none;
+   background: transparent;
+   padding: 5px 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--ink);
+ }
+@@ -1664,7 +1667,7 @@ button {
+ 
+ .writer-section-label {
+   display: inline-block;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.13em;
+   font-weight: 700;
+@@ -1704,13 +1707,13 @@ button {
+ }
+ 
+ .writer-word-count {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+ }
+ 
+ .writer-hint {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+ }
+@@ -1732,7 +1735,7 @@ button {
+ 
+ .writer-section-number {
+   padding-top: 5px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   color: var(--red);
+   letter-spacing: 0.05em;
+@@ -1805,7 +1808,7 @@ button {
+   gap: 9px;
+   border: 1px dashed #aaa197;
+   background: transparent;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -1836,7 +1839,7 @@ button {
+   padding-bottom: 13px;
+   margin-bottom: 18px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   font-weight: 700;
+   letter-spacing: 0.12em;
+@@ -1847,7 +1850,7 @@ button {
+   align-items: center;
+   gap: 8px;
+   margin-bottom: 22px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+ }
+@@ -1876,7 +1879,7 @@ button {
+ }
+ 
+ .writer-field span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+   color: var(--muted);
+@@ -1890,7 +1893,7 @@ button {
+   background: var(--paper);
+   padding: 8px 9px;
+   outline: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--ink);
+ }
+@@ -1921,7 +1924,7 @@ button {
+   align-items: center;
+   justify-content: center;
+   gap: 6px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -1955,14 +1958,14 @@ button {
+ }
+ 
+ .writer-upload strong {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+ }
+ 
+ .writer-upload > span {
+   margin-top: 9px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.6;
+   color: var(--muted);
+@@ -1992,7 +1995,7 @@ button {
+ .writer-tip > span:last-child {
+   display: block;
+   margin-top: 22px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -2013,7 +2016,7 @@ button {
+   padding: 0 15px;
+   border: 1px solid var(--rule);
+   background: transparent;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.07em;
+   cursor: pointer;
+@@ -2044,7 +2047,7 @@ button {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.12em;
+ }
+@@ -2078,7 +2081,7 @@ button {
+ .home-cover-top, .home-cover-bottom {
+   display: grid;
+   grid-template-columns: 1fr 1fr 1fr;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.5;
+   letter-spacing: 0.1em;
+@@ -2146,7 +2149,7 @@ button {
+   display: inline-flex;
+   align-items: center;
+   gap: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   color: var(--ink);
+@@ -2194,7 +2197,7 @@ button {
+ 
+ .home-category span {
+   align-self: start;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: var(--muted);
+ }
+@@ -2235,7 +2238,7 @@ button {
+ .home-loading {
+   padding: 100px 0;
+   text-align: center;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+ }
+@@ -2337,7 +2340,7 @@ button {
+   align-items: center;
+   padding: 8px 10px;
+   background: rgba(245, 238, 223, 0.92);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -2359,7 +2362,7 @@ button {
+ }
+ 
+ .article-cover-placeholder small {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2371,7 +2374,7 @@ button {
+ }
+ 
+ .aside-label {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+   color: var(--red);
+@@ -2388,7 +2391,7 @@ button {
+ .article-toc a {
+   display: flex;
+   gap: 9px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.5;
+ }
+@@ -2421,7 +2424,7 @@ button {
+ 
+ .article-section-marker span:first-child {
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+ }
+ 
+@@ -2467,7 +2470,7 @@ button {
+   align-items: center;
+   justify-content: space-between;
+   gap: 50px;
+-  font: 9px "DM Mono";
++  font: 9px "DM Sans", sans-serif;
+   width: 100%;
+ }
+ 
+@@ -2493,7 +2496,7 @@ button {
+   border: 1px solid var(--rule);
+   background: var(--ink);
+   color: var(--paper);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -2529,7 +2532,7 @@ button {
+ .about-hero-label {
+   padding-bottom: 15px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2546,7 +2549,7 @@ button {
+ .about-small {
+   margin-bottom: 20px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.14em;
+ }
+@@ -2578,7 +2581,7 @@ button {
+   align-items: end;
+   padding-top: 18px;
+   border-top: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.5;
+   letter-spacing: 0.1em;
+@@ -2619,7 +2622,7 @@ button {
+   display: flex;
+   justify-content: space-between;
+   margin-bottom: 12px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2650,7 +2653,7 @@ button {
+   padding: 9px 12px;
+   border: 1px solid var(--rule);
+   background: var(--yellow);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   transform: rotate(-5deg);
+@@ -2658,7 +2661,7 @@ button {
+ 
+ .about-photo-caption {
+   margin-top: 18px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.6;
+   color: var(--muted);
+@@ -2688,7 +2691,7 @@ button {
+ .about-signoff {
+   margin-top: 45px;
+   color: var(--red);
+-  font-family: Pacifico, cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 22px;
+ }
+ 
+@@ -2705,7 +2708,7 @@ button {
+ .about-section-heading {
+   padding-bottom: 15px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2752,7 +2755,7 @@ button {
+ }
+ 
+ .about-interest > span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+ }
+ 
+@@ -2800,7 +2803,7 @@ button {
+   padding: 14px 18px;
+   background: var(--ink);
+   color: var(--paper);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -2859,7 +2862,7 @@ button {
+   justify-content: space-between;
+   padding-bottom: 15px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2876,7 +2879,7 @@ button {
+ .contact-kicker {
+   margin-bottom: 22px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.14em;
+ }
+@@ -2913,7 +2916,7 @@ button {
+ }
+ 
+ .contact-hero-question span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -2930,7 +2933,7 @@ button {
+   gap: 30px;
+   padding-top: 18px;
+   border-top: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.5;
+   letter-spacing: 0.1em;
+@@ -3014,7 +3017,7 @@ button {
+ .contact-link-number {
+   align-self: start;
+   padding-top: 3px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+ }
+ 
+@@ -3025,7 +3028,7 @@ button {
+ }
+ 
+ .contact-link-content span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+ }
+@@ -3085,7 +3088,7 @@ button {
+ 
+ .contact-cta p {
+   margin: 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.7;
+   letter-spacing: 0.1em;
+@@ -3123,7 +3126,7 @@ button {
+ }
+ 
+ .contact-end > span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+ }
+@@ -3243,7 +3246,7 @@ button {
+ .admin-comment-actions button {
+   border: 1px solid var(--rule);
+   padding: 9px 12px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -3269,7 +3272,7 @@ button {
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+@@ -3330,7 +3333,7 @@ button {
+   align-items: center;
+   gap: 8px;
+   margin-top: 14px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.07em;
+   text-transform: uppercase;
+@@ -3377,7 +3380,7 @@ button {
+   border-radius: 0;
+   background: var(--paper2);
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   font-weight: 400;
+   letter-spacing: 0.09em;
+@@ -3421,7 +3424,7 @@ button {
+   margin-left: 1px;
+   padding: 0 5px;
+   border-left: 1px solid rgba(28, 25, 27, 0.3);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1;
+ }
+@@ -3434,7 +3437,7 @@ button {
+ 
+ .article-reaction-bar-inner > span:first-child {
+   margin-right: 4px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+   color: var(--muted);
+@@ -3477,7 +3480,7 @@ button {
+ 
+ .article-reaction-bar-inner .reaction-thanks {
+   margin-left: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   color: var(--red);
+@@ -3485,7 +3488,7 @@ button {
+ }
+ 
+ .article-comments-count {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+   text-transform: uppercase;
+@@ -3508,7 +3511,7 @@ button {
+   background: var(--paper);
+   color: var(--ink);
+   padding: 12px 13px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   outline: none;
+   appearance: none;
+@@ -3539,7 +3542,7 @@ button {
+   background: var(--ink);
+   color: var(--paper);
+   padding: 11px 15px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+   cursor: pointer;
+@@ -3564,7 +3567,7 @@ button {
+   padding: 11px 13px;
+   border: 1px dashed var(--ink);
+   background: var(--mint);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.6;
+   letter-spacing: 0.07em;
+@@ -3573,7 +3576,7 @@ button {
+ 
+ .article-comment-error {
+   margin: 10px 0 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.07em;
+   color: var(--red);
+@@ -3610,7 +3613,7 @@ button {
+ }
+ 
+ .article-comment-top time {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: var(--muted);
+   letter-spacing: 0.08em;
+@@ -3629,7 +3632,7 @@ button {
+   padding: 20px;
+   border: 1px dashed rgba(28, 25, 27, 0.45);
+   text-align: center;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+   color: var(--muted);
+@@ -3647,7 +3650,7 @@ button {
+   gap: 9px;
+   border: 1px solid var(--rule);
+   padding: 10px 14px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+@@ -3679,7 +3682,7 @@ button {
+ 
+ .admin-subscriber-empty p {
+   margin: 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   line-height: 1.8;
+   letter-spacing: 0.08em;
+@@ -3700,14 +3703,14 @@ button {
+ }
+ 
+ .admin-account-label {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.14em;
+   color: var(--red);
+ }
+ 
+ .admin-account-email {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.03em;
+ }
+@@ -3751,7 +3754,7 @@ button {
+ }
+ 
+ .admin-stat-label {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+   color: var(--muted);
+@@ -3783,7 +3786,7 @@ button {
+ .admin-number {
+   align-self: flex-start;
+   padding-top: 3px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   color: var(--red);
+@@ -3794,7 +3797,7 @@ button {
+   display: flex;
+   align-items: center;
+   gap: 7px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -3825,7 +3828,7 @@ button {
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   max-width: 430px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: #918b88;
+ }
+@@ -3836,7 +3839,7 @@ button {
+   gap: 7px;
+   padding: 7px 10px;
+   border: 1px solid currentColor;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   white-space: nowrap;
+@@ -3883,7 +3886,7 @@ button {
+   padding: 10px 15px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   transition: transform 160ms ease,
+@@ -3908,7 +3911,7 @@ button {
+   justify-content: center;
+   gap: 9px;
+   padding: 0 17px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   transition: background 160ms ease,
+@@ -4012,7 +4015,7 @@ button {
+ }
+ 
+ .admin-category-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--red);
+   flex-shrink: 0;
+@@ -4027,7 +4030,7 @@ button {
+ 
+ .admin-category-slug {
+   margin-left: auto;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: var(--muted);
+ }
+@@ -4094,7 +4097,7 @@ button {
+   padding: 0 16px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   transition: all 160ms ease;
+@@ -4116,7 +4119,7 @@ button {
+   padding: 0 18px;
+   border: 1px solid var(--rule);
+   background: var(--pink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -4150,7 +4153,7 @@ button {
+ .admin-section-title .page-no {
+   margin-top: 7px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   flex-shrink: 0;
+@@ -4201,7 +4204,7 @@ button {
+ 
+ .admin-row-number {
+   padding-top: 3px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   color: var(--red);
+ }
+@@ -4215,7 +4218,7 @@ button {
+   align-items: center;
+   gap: 7px;
+   margin-bottom: 7px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -4233,7 +4236,7 @@ button {
+ 
+ .admin-row-slug {
+   margin: 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: var(--muted);
+ }
+@@ -4247,7 +4250,7 @@ button {
+   padding: 6px 9px;
+   border: 1px solid var(--rule);
+   background: rgba(239, 213, 121, 0.28);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -4274,7 +4277,7 @@ button {
+   padding: 0 11px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.06em;
+   transition: all 160ms ease;
+@@ -4343,7 +4346,7 @@ button {
+ 
+ .admin-empty p {
+   margin: 0 0 22px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+ }
+@@ -4356,7 +4359,7 @@ button {
+   padding: 9px 13px;
+   background: var(--pink);
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+ }
+@@ -4374,7 +4377,7 @@ button {
+   padding-bottom: 12px;
+   border-bottom: 1px solid rgba(41, 36, 40, 0.28);
+   padding: 13px 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -4389,7 +4392,7 @@ button {
+ }
+ 
+ .admin-comment-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   color: var(--red);
+   padding-top: 3px;
+@@ -4408,7 +4411,7 @@ button {
+ 
+ .admin-comment-meta {
+   margin-bottom: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.5;
+   letter-spacing: 0.07em;
+@@ -4428,7 +4431,7 @@ button {
+ }
+ 
+ .admin-comment-article {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.06em;
+   color: var(--muted);
+@@ -4449,7 +4452,7 @@ button {
+   padding: 0 10px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   cursor: pointer;
+ }
+@@ -4465,7 +4468,7 @@ button {
+ 
+ .admin-comments-empty {
+   padding: 26px 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.1em;
+   color: var(--muted);
+@@ -4480,7 +4483,7 @@ button {
+ }
+ 
+ .admin-comments-empty p {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.7;
+   color: var(--muted);
+@@ -4519,7 +4522,7 @@ button {
+ .admin-category-row > span:first-child {
+   grid-row: 1 / 3;
+   align-self: center;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--red);
+ }
+@@ -4532,7 +4535,7 @@ button {
+ }
+ 
+ .admin-category-row > span:last-child {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   color: var(--muted);
+ }
+@@ -4546,7 +4549,7 @@ button {
+   padding: 0 15px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -4579,21 +4582,21 @@ button {
+ }
+ 
+ .admin-subscriber-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--red);
+   letter-spacing: 0.08em;
+ }
+ 
+ .admin-subscriber-email {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.02em;
+   word-break: break-word;
+ }
+ 
+ .admin-subscriber-date {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+   text-align: right;
+@@ -4605,7 +4608,7 @@ button {
+   justify-self: start;
+   padding: 6px 8px;
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 7px;
+ }
+ 
+@@ -4768,7 +4771,7 @@ button {
+ 
+ .admin-featured-summary strong {
+   display: block;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 0.7rem;
+   letter-spacing: 0.08em;
+ }
+@@ -4777,7 +4780,7 @@ button {
+   display: block;
+   margin-top: 4px;
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 0.62rem;
+   line-height: 1.5;
+ }
+@@ -4795,7 +4798,7 @@ button {
+   padding: 5px 8px;
+   background: var(--yellow);
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 0.58rem;
+   letter-spacing: 0.08em;
+ }
+@@ -4859,7 +4862,7 @@ button {
+   gap: 8px;
+   color: var(--ink);
+   text-decoration: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.12em;
+   margin-bottom: 65px;
+@@ -4871,7 +4874,7 @@ button {
+ }
+ 
+ .ask-kicker {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.16em;
+   margin-bottom: 22px;
+@@ -4912,7 +4915,7 @@ button {
+ }
+ 
+ .ask-form-label {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.16em;
+   margin-bottom: 32px;
+@@ -4931,7 +4934,7 @@ button {
+   align-items: center;
+   gap: 10px;
+   margin-bottom: 10px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.13em;
+ }
+@@ -5003,7 +5006,7 @@ button {
+   border-radius: 0;
+   background: var(--ink);
+   color: var(--paper);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.12em;
+   cursor: pointer;
+@@ -5025,7 +5028,7 @@ button {
+ 
+ .ask-note {
+   max-width: 190px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   line-height: 1.6;
+   letter-spacing: 0.08em;
+@@ -5037,7 +5040,7 @@ button {
+   padding: 17px 18px;
+   border: 1px solid var(--rule);
+   background: var(--paper2);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   line-height: 1.5;
+@@ -5054,7 +5057,7 @@ button {
+   gap: 20px;
+   padding: 22px 6vw;
+   border-top: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -5111,7 +5114,7 @@ button {
+   display: block;
+   flex-shrink: 0;
+   padding-top: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -5119,7 +5122,7 @@ button {
+ 
+ .admin-submissions-section .section-kicker {
+   margin-bottom: 14px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.16em;
+   color: var(--red);
+@@ -5163,13 +5166,13 @@ button {
+ }
+ 
+ .admin-submissions-section .admin-comments-summary strong {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 14px;
+   font-weight: 400;
+ }
+ 
+ .admin-submissions-section .admin-comments-summary span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -5197,7 +5200,7 @@ button {
+ }
+ 
+ .admin-submission-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   color: var(--muted);
+   padding-top: 4px;
+@@ -5213,7 +5216,7 @@ button {
+   align-items: center;
+   gap: 9px;
+   margin-bottom: 13px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -5238,7 +5241,7 @@ button {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   color: var(--muted);
+   flex-wrap: wrap;
+@@ -5266,7 +5269,7 @@ button {
+   border-radius: 0;
+   background: var(--paper2);
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+   cursor: pointer;
+@@ -5294,7 +5297,7 @@ button {
+   border-radius: 0;
+   background: transparent;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+   cursor: pointer;
+@@ -5345,7 +5348,7 @@ button {
+ 
+ .admin-submissions-section .admin-comments-empty p {
+   margin: 0;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.7;
+   letter-spacing: 0.12em;
+@@ -5364,7 +5367,7 @@ button {
+ }
+ 
+ .like-count {
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 9px !important;
+ }
+ 
+@@ -5474,7 +5477,7 @@ button {
+   color: var(--ink);
+   border: 1px solid var(--ink);
+   border-radius: 20px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   font-weight: 600;
+   letter-spacing: 0.05em;
+@@ -5511,7 +5514,7 @@ button {
+   border-right: none;
+   cursor: pointer;
+   z-index: 50;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 7px;
+   font-weight: 600;
+   letter-spacing: 0.08em;
+@@ -5571,7 +5574,7 @@ button {
+ 
+ .article-related-header .section-kicker {
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   font-weight: 600;
+   letter-spacing: 0.14em;
+@@ -5829,7 +5832,7 @@ button {
+   background: transparent;
+   backdrop-filter: none;
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   font-weight: 500;
+   letter-spacing: 0.22em;
+@@ -5861,7 +5864,7 @@ button {
+   border-radius: 0;
+   background: transparent;
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.12em;
+   text-transform: uppercase;
+@@ -5921,7 +5924,7 @@ button {
+ }
+ 
+ .writer-secret-toggle-copy strong {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.12em;
+   font-weight: 600;
+@@ -5980,7 +5983,7 @@ button {
+   align-items: center;
+   gap: 8px;
+   margin-bottom: 18px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.14em;
+   color: var(--red);
+@@ -6022,7 +6025,7 @@ button {
+   padding: 4px 7px;
+   background: var(--pink);
+   border: 1px solid var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -6054,7 +6057,7 @@ button {
+ .article-marginalia-note {
+   margin: 0;
+   color: var(--ink);
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 14px;
+   line-height: 1.55;
+   display: block;
+@@ -6132,7 +6135,7 @@ button {
+ }
+ 
+ .saved-kicker {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.17em;
+   color: var(--red);
+@@ -6142,7 +6145,7 @@ button {
+   display: flex;
+   gap: 10px;
+   align-items: center;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.15em;
+ }
+@@ -6169,7 +6172,7 @@ button {
+ 
+ .saved-page-number {
+   margin-top: 20px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   color: var(--muted);
+   letter-spacing: 0.08em;
+@@ -6216,7 +6219,7 @@ button {
+ .saved-hero-note p {
+   margin: 22px 0 0;
+   color: var(--muted);
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 15px;
+   line-height: 1.5;
+ }
+@@ -6228,7 +6231,7 @@ button {
+   justify-content: space-between;
+   align-items: center;
+   padding-top: 22px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.16em;
+ }
+@@ -6267,7 +6270,7 @@ button {
+   display: block;
+   margin-bottom: 22px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.18em;
+ }
+@@ -6312,7 +6315,7 @@ button {
+ }
+ 
+ .saved-empty-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.12em;
+   color: var(--muted);
+@@ -6336,7 +6339,7 @@ button {
+   display: block;
+   margin-bottom: 25px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.16em;
+ }
+@@ -6378,7 +6381,7 @@ button {
+   border: 1px solid var(--ink);
+   color: var(--ink);
+   text-decoration: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.12em;
+   transition: background 0.2s ease,
+@@ -6403,14 +6406,14 @@ button {
+ .saved-empty-side > span:first-child {
+   display: block;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.16em;
+ }
+ 
+ .saved-empty-side p {
+   margin: 17px 0;
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 20px;
+   line-height: 1.4;
+ }
+@@ -6440,7 +6443,7 @@ button {
+ .saved-content-number {
+   padding-top: 10px;
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+ }
+ 
+@@ -6448,7 +6451,7 @@ button {
+   display: block;
+   margin-bottom: 18px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.16em;
+ }
+@@ -6481,7 +6484,7 @@ button {
+ 
+ .saved-content-meta small {
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.15em;
+ }
+@@ -6503,7 +6506,7 @@ button {
+   margin-bottom: 42px !important;
+   border-top: 1px solid var(--rule);
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.12em;
+   line-height: 1.5;
+@@ -6514,7 +6517,7 @@ button {
+   margin: 0 !important;
+   padding: 0 !important;
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.15em;
+ }
+@@ -6525,7 +6528,7 @@ button {
+   gap: 8px;
+   color: var(--ink);
+   text-decoration: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -6556,14 +6559,14 @@ button {
+ 
+ .saved-endnote p {
+   margin: 0;
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 14px;
+   line-height: 1.5;
+ }
+ 
+ .saved-endnote a {
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+   text-decoration: none;
+@@ -6639,7 +6642,7 @@ button {
+   grid-template-columns: 1fr 1fr 1fr;
+   padding-bottom: 16px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.13em;
+   line-height: 1.5;
+@@ -6667,7 +6670,7 @@ button {
+ 
+ .cover-small-word {
+   margin-bottom: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.4em;
+ }
+@@ -6746,7 +6749,7 @@ button {
+   min-height: 140px;
+   padding-top: 22px;
+   border-top: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.6;
+   letter-spacing: 0.12em;
+@@ -6770,7 +6773,7 @@ button {
+   position: absolute;
+   right: 6vw;
+   top: 50px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.15em;
+ }
+@@ -6836,7 +6839,7 @@ button {
+   gap: 9px;
+   color: var(--red);
+   text-decoration: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -6862,7 +6865,7 @@ button {
+   align-items: center;
+   padding-bottom: 14px;
+   border-bottom: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.14em;
+   margin-bottom: 35px;
+@@ -6923,7 +6926,7 @@ button {
+   position: absolute;
+   top: 18px;
+   left: 18px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+   background: var(--paper);
+@@ -6938,7 +6941,7 @@ button {
+   padding: 12px 15px;
+   background: var(--pink);
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+   transform: rotate(-5deg);
+@@ -6957,7 +6960,7 @@ button {
+   gap: 12px;
+   align-items: center;
+   margin-bottom: 30px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -6990,7 +6993,7 @@ button {
+   border-top: 1px solid var(--rule);
+   display: flex;
+   justify-content: space-between;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.12em;
+ }
+@@ -7040,7 +7043,7 @@ button {
+ 
+ .home-category > span {
+   color: rgba(245, 238, 223, 0.5);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+ }
+ 
+@@ -7173,7 +7176,7 @@ button {
+   justify-content: center;
+   background: var(--paper);
+   border: 1px solid var(--rule);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   place-items: center;
+ }
+@@ -7185,7 +7188,7 @@ button {
+ 
+ .home-story-meta {
+   margin-bottom: 13px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.13em;
+   color: var(--red);
+@@ -7210,7 +7213,7 @@ button {
+ }
+ 
+ .home-story-read {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.14em;
+   border-bottom: 1px solid var(--ink);
+@@ -7240,7 +7243,7 @@ button {
+   position: absolute;
+   top: 40px;
+   left: 7vw;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.15em;
+   transform: rotate(-4deg);
+@@ -7316,7 +7319,7 @@ button {
+   color: var(--paper);
+   text-decoration: none;
+   background: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.13em;
+   position: relative;
+@@ -7395,7 +7398,7 @@ button {
+ .home-newsletter-form label {
+   display: block;
+   margin-bottom: 10px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.14em;
+ }
+@@ -7438,7 +7441,7 @@ button {
+   padding: 23px 7vw;
+   display: flex;
+   justify-content: space-between;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.15em;
+   color: var(--paper);
+@@ -7676,7 +7679,7 @@ button {
+   justify-self: end;
+   text-align: center;
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.6;
+   letter-spacing: 0.12em;
+@@ -7780,7 +7783,7 @@ button {
+   align-items: center;
+   gap: 8px;
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.1em;
+   text-decoration: none;
+@@ -7791,7 +7794,7 @@ button {
+ }
+ 
+ .confessions-issue {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.16em;
+ }
+@@ -7804,7 +7807,7 @@ button {
+ .confessions-kicker {
+   margin-bottom: 25px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   font-weight: 600;
+   letter-spacing: 0.2em;
+@@ -7819,7 +7822,7 @@ button {
+   display: block;
+   margin-left: 7px;
+   margin-bottom: 8px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 12px;
+   letter-spacing: 0.18em;
+ }
+@@ -7881,13 +7884,13 @@ button {
+   position: absolute;
+   right: 8%;
+   bottom: 75px;
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 15px;
+   transform: rotate(-5deg);
+ }
+ 
+ .confessions-number {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 11px;
+   letter-spacing: 0.1em;
+ }
+@@ -7899,7 +7902,7 @@ button {
+ .confessions-form label {
+   display: block;
+   margin-bottom: 15px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   font-weight: 600;
+   letter-spacing: 0.14em;
+@@ -7915,7 +7918,7 @@ button {
+ }
+ 
+ .confessions-form-bottom > span {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   line-height: 1.5;
+   letter-spacing: 0.1em;
+@@ -7937,7 +7940,7 @@ button {
+   margin-top: 18px;
+   padding: 12px 15px;
+   border: 1px solid var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.1em;
+ }
+@@ -7975,7 +7978,7 @@ button {
+ }
+ 
+ .confessions-count {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.12em;
+ }
+@@ -8040,7 +8043,7 @@ button {
+ }
+ 
+ .confession-card-top {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   letter-spacing: 0.1em;
+ }
+@@ -8060,7 +8063,7 @@ button {
+ .confession-card-bottom {
+   padding-top: 15px;
+   border-top: 1px solid rgba(28, 25, 27, 0.35);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em;
+ }
+@@ -8075,7 +8078,7 @@ button {
+ }
+ 
+ .confessions-loading {
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.15em;
+ }
+@@ -8148,7 +8151,7 @@ button {
+   padding: 13px 18px;
+   border: 1px solid var(--ink);
+   color: var(--ink);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.1em;
+   text-decoration: none;
+@@ -8231,7 +8234,7 @@ button {
+   border: 1px solid var(--ink);
+   background: var(--ink);
+   color: var(--paper);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+@@ -8248,7 +8251,7 @@ button {
+   right: 6vw;
+   bottom: 38px;
+   color: rgba(28, 25, 27, 0.35);
+-  font-family: "Pacifico", cursive;
++  font-family: "Fraunces", Georgia, serif;
+   font-size: 14px;
+   transform: rotate(-4deg);
+   pointer-events: none;
+@@ -8374,7 +8377,7 @@ button {
+   gap: 6px;
+   min-height: 38px;
+   padding: 0 13px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 10px;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+@@ -8501,7 +8504,7 @@ button {
+   flex-shrink: 0;
+   border: 1px solid var(--rule);
+   border-radius: 50%;
+-  font: 11px "DM Mono", monospace;
++  font: 11px "DM Sans", sans-serif;
+   transform: rotate(-8deg);
+ }
+ 
+@@ -8542,14 +8545,14 @@ button {
+ }
+ 
+ .article-receipts-stamp span {
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.12em;
+ }
+ 
+ .article-receipts-stamp strong {
+   margin-top: 5px;
+   color: var(--red);
+-  font: 14px "DM Mono", monospace;
++  font: 14px "DM Sans", sans-serif;
+ }
+ 
+ .article-receipts-board {
+@@ -8579,7 +8582,7 @@ button {
+   top: 17px;
+   left: 22px;
+   color: var(--muted);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.13em;
+ }
+ 
+@@ -8627,7 +8630,7 @@ button {
+ .article-receipt-number {
+   margin-bottom: 9px;
+   color: var(--muted);
+-  font: 10px "DM Mono", monospace;
++  font: 10px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+ }
+ 
+@@ -8637,7 +8640,7 @@ button {
+   padding: 5px 8px;
+   background: var(--pink);
+   border: 1px solid var(--rule);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.12em;
+ }
+ 
+@@ -8696,7 +8699,7 @@ button {
+ 
+ .article-receipt-details span {
+   color: var(--muted);
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+   line-height: 1.5;
+ }
+ 
+@@ -8714,7 +8717,7 @@ button {
+   color: var(--ink);
+   border-bottom: 1px solid var(--ink);
+   text-decoration: none;
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: 0.08em;
+ }
+ 
+@@ -8760,7 +8763,7 @@ button {
+   gap: 20px;
+   padding-top: 18px;
+   color: var(--muted);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -8977,7 +8980,7 @@ button {
+   position: absolute;
+   top: 28px;
+   left: 7vw;
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.14em;
+   color: var(--muted);
+ }
+@@ -8994,13 +8997,13 @@ button {
+   background: transparent;
+   color: var(--ink);
+   text-decoration: none;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 0.68rem;
+   letter-spacing: 0.1em;
+   text-transform: uppercase;
+   transition: transform 180ms ease,
+     color 180ms ease;
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .article-back:hover {
+@@ -9015,7 +9018,7 @@ button {
+   line-height: 1.5;
+   letter-spacing: 0.14em !important;
+   color: var(--red) !important;
+-  font: 9px "DM Mono", monospace !important;
++  font: 9px "DM Sans", sans-serif !important;
+ }
+ 
+ .article-meta {
+@@ -9024,7 +9027,7 @@ button {
+   margin-bottom: 34px !important;
+   line-height: 1.5;
+   letter-spacing: 0.1em !important;
+-  font: 8px "DM Mono", monospace !important;
++  font: 8px "DM Sans", sans-serif !important;
+   color: var(--muted);
+ }
+ 
+@@ -9072,7 +9075,7 @@ button {
+   left: -32px;
+   top: 0;
+   color: var(--red);
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+ }
+ 
+ .article-cover-wrap::after {
+@@ -9081,7 +9084,7 @@ button {
+   right: 0;
+   bottom: -25px;
+   color: var(--muted);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -9142,7 +9145,7 @@ button {
+   letter-spacing: 0.12em;
+   margin-bottom: 7px;
+   color: var(--muted);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .article-sidebar-item strong {
+@@ -9189,7 +9192,7 @@ button {
+   display: block;
+   margin-bottom: 14px;
+   color: var(--red);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.14em;
+ }
+ 
+@@ -9265,7 +9268,7 @@ button {
+   right: 0;
+   top: 7px;
+   color: var(--muted);
+-  font: 7px "DM Mono", monospace;
++  font: 7px "DM Sans", sans-serif;
+   letter-spacing: 0.1em;
+ }
+ 
+@@ -9326,12 +9329,12 @@ button {
+   border-radius: 0 !important;
+   background: var(--paper2);
+   color: var(--ink) !important;
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 9px !important;
+   letter-spacing: 0.08em;
+   cursor: pointer;
+   min-height: 42px;
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   transition: transform 180ms ease,
+     background 180ms ease;
+ }
+@@ -9349,7 +9352,7 @@ button {
+ 
+ .article-reaction-label {
+   margin-bottom: 0 !important;
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 9px !important;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+@@ -9357,7 +9360,7 @@ button {
+   order: 2 !important;
+   margin-top: 13px;
+   line-height: 1.6 !important;
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+ }
+ 
+ .article-comments {
+@@ -9403,14 +9406,14 @@ button {
+   border-top: 1px solid var(--rule);
+   text-align: center;
+   color: var(--red) !important;
+-  font: 9px "DM Mono", monospace !important;
++  font: 9px "DM Sans", sans-serif !important;
+   letter-spacing: 0.12em;
+   margin-top: 90px;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   gap: 15px;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   padding: 28px 0 !important;
+ }
+@@ -9554,7 +9557,7 @@ button {
+   display: block;
+   margin-bottom: 20px;
+   color: var(--red);
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: 0.14em;
+   grid-column: 1 / -1;
+ }
+@@ -9569,13 +9572,13 @@ button {
+   gap: 8px;
+   border: 1px solid var(--rule) !important;
+   background: var(--paper2) !important;
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.1em !important;
+   transition: background 180ms ease,
+     transform 180ms ease,
+     box-shadow 180ms ease;
+-  font: 8px "DM Mono", monospace !important;
++  font: 8px "DM Sans", sans-serif !important;
+   grid-column: 1 / -1;
+ }
+ 
+@@ -10066,7 +10069,7 @@ button {
+   padding-right: 9px !important;
+   border-right: 1px solid rgba(41, 36, 40, 0.22) !important;
+   color: var(--red) !important;
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 8px !important;
+   font-weight: 500 !important;
+   letter-spacing: 0.14em !important;
+@@ -10193,7 +10196,7 @@ button {
+   margin: 0 3px 0 0 !important;
+   padding: 0 !important;
+   color: var(--ink) !important;
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 9px !important;
+   font-weight: 500 !important;
+   letter-spacing: 0.13em !important;
+@@ -11142,13 +11145,13 @@ button {
+ }
+ 
+ .writer-marginalia-number {
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: .12em;
+   color: var(--red);
+ }
+ 
+ .writer-marginalia-hand-label {
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: .12em;
+   color: var(--muted);
+ }
+@@ -11263,7 +11266,7 @@ button {
+   justify-content: space-between;
+   gap: 12px;
+   margin-bottom: 12px;
+-  font: 9px "DM Mono", monospace;
++  font: 9px "DM Sans", sans-serif;
+   letter-spacing: .1em;
+ }
+ 
+@@ -11277,7 +11280,7 @@ button {
+   align-items: center;
+   gap: 10px;
+   margin-top: 10px;
+-  font: 8px "DM Mono", monospace;
++  font: 8px "DM Sans", sans-serif;
+   letter-spacing: .1em;
+ }
+ 
+@@ -11291,7 +11294,7 @@ button {
+   display: block;
+   margin-top: 11px;
+   color: var(--muted);
+-  font: 7px "DM Mono", monospace;
++  font: 7px "DM Sans", sans-serif;
+   letter-spacing: .08em;
+   line-height: 1.5;
+   text-transform: uppercase;
+@@ -11330,13 +11333,13 @@ button {
+   display: block;
+   margin-bottom: 7px;
+   color: var(--muted);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 9px;
+   font-weight: 600;
+   letter-spacing: .16em;
+   line-height: 1.2;
+   text-transform: uppercase;
+-  font: 600 9px "DM Mono", monospace;
++  font: 600 9px "DM Sans", sans-serif;
+ }
+ 
+ .article-marginalia-note, .article-marginalia-note p {
+@@ -11576,7 +11579,7 @@ button {
+   display: inline-block;
+   margin-left: 5px;
+   color: var(--red);
+-  font-family: "DM Mono",
++  font-family: "DM Sans", sans-serif,
+     monospace;
+   font-size: 11px;
+   transition: transform 0.18s ease;
+@@ -11660,7 +11663,7 @@ button {
+   gap: 5px;
+   margin-bottom: 5px;
+   color: var(--red);
+-  font-family: "DM Mono",
++  font-family: "DM Sans", sans-serif,
+       monospace;
+   font-size: 8px;
+   font-weight: 600;
+@@ -11745,7 +11748,7 @@ button {
+   letter-spacing: .08em;
+   margin-left: 4px;
+   transition: transform 0.2s ease;
+-  font: 10px "DM Mono", monospace;
++  font: 10px "DM Sans", sans-serif;
+ }
+ 
+ .article-marginalia-layer .article-marginalia:hover .article-marginalia-note {
+@@ -11806,7 +11809,7 @@ button {
+   display: flex;
+   margin-bottom: 5px;
+   color: var(--red);
+-  font-family: "DM Mono", monospace;
++  font-family: "DM Sans", sans-serif;
+   font-size: 8px;
+   letter-spacing: 0.08em;
+   line-height: 1;
+@@ -11814,7 +11817,7 @@ button {
+   gap: 5px;
+   font-weight: 600;
+   text-transform: uppercase;
+-  font: 10px "DM Mono", monospace;
++  font: 10px "DM Sans", sans-serif;
+ }
+ 
+ @media (min-width: 1200px) {
+@@ -13069,7 +13072,7 @@ button {
+ .home-category > span {
+   min-width: 0 !important;
+ 
+-  font-family: "DM Mono", monospace !important;
++  font-family: "DM Sans", sans-serif !important;
+   font-size: 8px !important;
+ 
+   white-space: nowrap !important;
+diff --git a/src/styles/theme.css b/src/styles/theme.css
+new file mode 100644
+index 0000000..f876e47
+--- /dev/null
++++ b/src/styles/theme.css
+@@ -0,0 +1,516 @@
++/* ==========================================================
++   Moodboard theme layer: South Asian scrapbook / maximalist
++   zine. Loaded AFTER global.css so it only adds and overrides.
++   Palette + fonts live in global.css (:root).
++   ========================================================== */
++
++:root {
++  /* embroidery trim: tiny diamonds in pink / cantaloupe / emerald / lemon */
++  --trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M6 1l4 4-4 4-4-4z' fill='%23b83a67'/%3E%3Cpath d='M18 1l4 4-4 4-4-4z' fill='%23efb07c'/%3E%3Cpath d='M30 1l4 4-4 4-4-4z' fill='%238fbfa3'/%3E%3Cpath d='M42 1l4 4-4 4-4-4z' fill='%23fbe3a8'/%3E%3C/svg%3E");
++}
++
++::selection {
++  background: var(--pink);
++  color: var(--ink);
++}
++
++/* ---------- Navbar ---------- */
++.navbar {
++  border-bottom: 2px solid var(--rule);
++}
++
++.navbar::after {
++  content: "";
++  position: absolute;
++  left: 0;
++  right: 0;
++  bottom: -12px;
++  height: 10px;
++  background: var(--trim) repeat-x left center;
++  pointer-events: none;
++}
++
++.logo > span:first-child {
++  font-family: "Fraunces", Georgia, serif;
++  font-style: italic;
++  font-weight: 900;
++  font-size: 1.05rem;
++  letter-spacing: 0.02em;
++}
++
++.navbar nav a,
++.nav-issue {
++  font-weight: 500;
++  letter-spacing: 0.14em;
++}
++
++/* ---------- Display type: elegant, high contrast ---------- */
++.cover-title,
++.home-cover-title,
++.about-hero-title,
++.section-title,
++.archive-header h1 {
++  font-family: "Playfair Display", Georgia, serif;
++  font-style: italic;
++  font-weight: 700;
++}
++
++.signature,
++.about-signoff {
++  font-family: "Pinyon Script", "Fraunces", cursive;
++  font-size: 2.2rem;
++  line-height: 1;
++}
++
++/* ---------- Starburst sticker ---------- */
++.cover-burst {
++  width: 132px;
++  height: 132px;
++  border: 0;
++  border-radius: 0;
++  background: var(--pink);
++  color: var(--ink);
++  box-shadow: none;
++  clip-path: polygon(
++    50% 0%, 59% 14%, 74% 6%, 77% 23%, 94% 22%, 88% 38%, 100% 50%,
++    88% 62%, 94% 78%, 77% 77%, 74% 94%, 59% 86%, 50% 100%, 41% 86%,
++    26% 94%, 23% 77%, 6% 78%, 12% 62%, 0% 50%, 12% 38%, 6% 22%,
++    23% 23%, 26% 6%, 41% 14%
++  );
++  filter: drop-shadow(4px 4px 0 var(--rule));
++}
++
++/* ---------- Scrapbook cards: taped + slightly crooked ---------- */
++.home-story-card {
++  position: relative;
++}
++
++.home-story-card::before {
++  content: "";
++  position: absolute;
++  top: -11px;
++  left: 50%;
++  width: 74px;
++  height: 22px;
++  z-index: 6;
++  transform: translateX(-50%) rotate(-3deg);
++  background: rgba(251, 227, 168, 0.82);
++  box-shadow: 0 1px 2px rgba(107, 44, 64, 0.2);
++  pointer-events: none;
++}
++
++.home-story-card:nth-child(3n + 2)::before {
++  background: rgba(246, 191, 211, 0.85);
++  transform: translateX(-50%) rotate(2.5deg);
++}
++
++.home-story-card:nth-child(3n)::before {
++  background: rgba(214, 227, 230, 0.9);
++  transform: translateX(-50%) rotate(-1.5deg);
++}
++
++@media (min-width: 900px) {
++  .home-story-card:nth-child(3n + 1) { transform: rotate(-0.8deg); }
++  .home-story-card:nth-child(3n + 2) { transform: rotate(0.9deg); }
++  .home-story-card:nth-child(3n)     { transform: rotate(-0.4deg); }
++
++  .home-story-card:hover { transform: translateY(-7px) rotate(0deg); }
++}
++
++.article-card {
++  border-radius: 6px;
++}
++
++.article-card:hover {
++  box-shadow: 8px 8px 0 var(--pink);
++}
++
++/* Featured card: pink + fuchsia hard shadow, softer corners */
++.home-featured-card {
++  border-radius: 10px;
++  box-shadow: 12px 12px 0 var(--pink);
++}
++
++.home-featured-card:hover {
++  box-shadow: 18px 18px 0 var(--red);
++}
++
++/* ---------- Buttons + inputs ---------- */
++.black-button,
++.home-curiosity-button,
++.ask-submit,
++.admin-primary-button {
++  background: var(--red);
++  color: #fff8f5;
++  border-color: var(--rule);
++  box-shadow: 3px 3px 0 var(--rule);
++}
++
++.black-button:hover,
++.home-curiosity-button:hover,
++.ask-submit:hover,
++.admin-primary-button:hover {
++  background: var(--cantaloupe);
++  color: var(--ink);
++}
++
++input:focus,
++textarea:focus,
++select:focus {
++  outline: 2px solid var(--red);
++  outline-offset: 2px;
++}
++
++/* ---------- Footer: trim on top, blush text ---------- */
++.footer {
++  position: relative;
++  margin-top: 14px;
++}
++
++.footer::before {
++  content: "";
++  position: absolute;
++  top: -14px;
++  left: 0;
++  right: 0;
++  height: 10px;
++  background: var(--trim) repeat-x left center;
++}
++
++.footer p,
++.footer-links {
++  color: #e9c3cd;
++}
++
++.footer-logo {
++  font-family: "Playfair Display", Georgia, serif;
++  font-style: italic;
++}
++
++
++/* ==========================================================
++   HOMEPAGE v2 (hx-*) + popups, ticker, toast
++   ========================================================== */
++
++@keyframes hx-spin { to { transform: rotate(360deg); } }
++@keyframes hx-marquee { to { transform: translateX(-50%); } }
++@keyframes hx-bob { 50% { transform: translateY(-8px) rotate(4deg); } }
++@keyframes hx-pop { from { opacity: 0; transform: translateY(16px) scale(0.94) rotate(-3deg); } }
++
++.hx-spin { animation: hx-spin 16s linear infinite; }
++.hx-float { animation: hx-bob 5s ease-in-out infinite; }
++
++@media (prefers-reduced-motion: reduce) {
++  .hx-spin, .hx-float, .hx-ticker-track { animation: none !important; }
++}
++
++.hx-sr { position: absolute; left: -9999px; }
++
++.hx-script { font-family: "Caveat", cursive; font-weight: 600; font-size: 28px; color: var(--red); }
++
++.hx-ticker {
++  background: var(--ink);
++  color: var(--yellow);
++  padding: 12px 0;
++  overflow: hidden;
++  white-space: nowrap;
++  font: 500 12px "DM Sans", sans-serif;
++  letter-spacing: 0.2em;
++}
++.hx-ticker-track { display: inline-block; animation: hx-marquee 40s linear infinite; }
++
++/* shared bits */
++.hx-pill {
++  display: inline-block;
++  padding: 7px 14px;
++  border: 1.5px solid var(--rule);
++  border-radius: 999px;
++  background: var(--paper2);
++  color: var(--ink);
++  font: 500 11px/1 "DM Sans", sans-serif;
++  letter-spacing: 0.14em;
++  text-transform: uppercase;
++}
++
++.hx-btn {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  min-height: 48px;
++  padding: 0 26px;
++  border: 2px solid var(--rule);
++  border-radius: 999px;
++  box-shadow: 4px 4px 0 var(--rule);
++  font: 700 13px "DM Sans", sans-serif;
++  letter-spacing: 0.1em;
++  text-transform: uppercase;
++  cursor: pointer;
++  transition: transform 0.15s, box-shadow 0.15s;
++}
++.hx-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--rule); }
++.hx-btn-primary { background: var(--red); color: #fff8f5; }
++.hx-btn-ghost { background: var(--paper2); color: var(--ink); }
++.hx-btn-dark { background: var(--ink); color: #fff8f5; box-shadow: 4px 4px 0 var(--red); }
++.hx-btn-yellow { background: var(--yellow); color: var(--ink); }
++
++.hx-tape {
++  position: absolute;
++  top: -12px;
++  left: 50%;
++  width: 84px;
++  height: 24px;
++  transform: translateX(-50%) rotate(-3deg);
++  background: rgba(251, 227, 168, 0.9);
++  box-shadow: 0 1px 2px rgba(107, 44, 64, 0.2);
++  pointer-events: none;
++}
++
++.hx-ph {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 100%;
++  height: 100%;
++  background: repeating-linear-gradient(45deg, rgba(90, 34, 54, 0.09) 0 10px, transparent 10px 20px);
++  color: var(--ink);
++  font: 500 11px "DM Sans", sans-serif;
++  letter-spacing: 0.14em;
++  text-transform: uppercase;
++}
++
++.hx-tone-pink { background: var(--pink); }
++.hx-tone-yellow { background: var(--yellow); }
++.hx-tone-blue { background: var(--blue); }
++.hx-tone-salmon { background: var(--lav); }
++.hx-tone-sage { background: var(--sage); }
++.hx-tone-peach { background: var(--cantaloupe); }
++
++/* page */
++.hx-home { overflow: hidden; color: var(--ink); }
++.hx-home section { position: relative; }
++.hx-spark { position: absolute; pointer-events: none; }
++
++/* hero */
++.hx-hero {
++  display: grid;
++  grid-template-columns: 1.1fr 0.9fr;
++  gap: 40px;
++  align-items: center;
++  max-width: 1440px;
++  margin: 0 auto;
++  padding: 64px 5vw 80px;
++}
++.hx-hero h1 {
++  margin: 26px 0 22px;
++  font-family: "Playfair Display", Georgia, serif;
++  font-style: italic;
++  font-weight: 900;
++  font-size: clamp(44px, 5.6vw, 76px);
++  line-height: 0.98;
++}
++.hx-hero p { max-width: 520px; margin: 0 0 32px; font-size: 18px; line-height: 1.6; }
++.hx-squiggle { position: relative; display: inline-block; color: var(--red); }
++.hx-squiggle svg { position: absolute; left: 0; bottom: -6px; width: 100%; height: 14px; }
++.hx-squiggle path { fill: none; stroke: var(--pink); stroke-width: 4; stroke-linecap: round; }
++.hx-secret { margin-left: 10px; }
++.hx-actions { display: flex; flex-wrap: wrap; gap: 14px; }
++
++.hx-collage { position: relative; height: 480px; }
++.hx-badge {
++  position: absolute; left: -30px; top: -46px; z-index: 6;
++  width: 124px; height: 124px; padding: 0; border: 0; background: none; cursor: pointer;
++}
++.hx-badge svg { width: 124px; height: 124px; }
++.hx-badge span {
++  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
++  font: 900 36px "Playfair Display", serif; color: var(--red);
++}
++.hx-clickme { position: absolute; left: 100px; top: -40px; font: 600 24px "Caveat", cursive; transform: rotate(-6deg); }
++
++.hx-patch {
++  position: absolute; left: 0; top: 30px; width: 300px; height: 380px;
++  transform: rotate(-5deg);
++  border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule);
++  background-color: var(--lav);
++  background-image:
++    linear-gradient(135deg, var(--cantaloupe) 25%, transparent 25%),
++    linear-gradient(225deg, var(--sage) 25%, transparent 25%),
++    linear-gradient(45deg, var(--pink) 25%, transparent 25%),
++    linear-gradient(315deg, var(--yellow) 25%, var(--lav) 25%);
++  background-size: 80px 80px;
++}
++.hx-polaroid {
++  position: absolute; right: 10px; top: 0; width: 290px;
++  padding: 14px 14px 62px; transform: rotate(4deg);
++  background: var(--paper2);
++  border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule);
++}
++.hx-polaroid img, .hx-polaroid .hx-ph { display: block; width: 100%; height: 290px; object-fit: cover; background-color: var(--blue); }
++.hx-polaroid .hx-script { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: var(--ink); font-size: 26px; }
++.hx-burst { position: absolute; left: 24px; bottom: -34px; width: 150px; height: 150px; filter: drop-shadow(4px 4px 0 var(--rule)); }
++.hx-lotus { position: absolute; right: -14px; bottom: -24px; width: 160px; height: 112px; }
++
++/* section headings */
++.hx-issue, .hx-tiles, .hx-holes { max-width: 1440px; margin-left: auto; margin-right: auto; padding-left: 5vw; padding-right: 5vw; }
++.hx-heading {
++  display: flex; justify-content: space-between; align-items: flex-end;
++  margin-bottom: 34px; padding-bottom: 18px; border-bottom: 2px solid var(--rule);
++}
++.hx-heading h2 { position: relative; margin: 0; font: italic 700 clamp(40px, 5vw, 60px) / 1 "Playfair Display", Georgia, serif; }
++.hx-heading a { padding: 12px 0; color: var(--red); font: 700 13px "DM Sans", sans-serif; letter-spacing: 0.12em; }
++
++.hx-issue { padding-bottom: 80px; }
++.hx-empty { padding: 60px 0; text-align: center; font: 500 12px "DM Sans", sans-serif; letter-spacing: 0.14em; }
++
++/* story cards */
++.hx-card {
++  position: relative; display: flex; flex-direction: column; overflow: hidden;
++  border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule);
++  color: var(--ink); transition: transform 0.25s, box-shadow 0.25s;
++}
++.hx-card:hover { transform: translateY(-6px) rotate(0deg) !important; box-shadow: 9px 9px 0 var(--pink); }
++.hx-card-copy { display: flex; flex-direction: column; gap: 12px; padding: 24px 26px 26px; }
++.hx-card h3 { margin: 0; font: italic 700 28px / 1.08 "Playfair Display", Georgia, serif; }
++.hx-card p { margin: 0; font-size: 15px; line-height: 1.5; }
++.hx-meta { font: 500 12px "DM Sans", sans-serif; letter-spacing: 0.1em; }
++.hx-card-image { flex: 1; min-height: 220px; overflow: hidden; border-bottom: 2px solid var(--rule); }
++.hx-card-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
++.hx-bubble {
++  position: absolute; top: 14px; right: 14px; z-index: 5; pointer-events: none;
++  padding: 6px 16px; border: 2px solid var(--rule); border-radius: 999px; background: var(--pink);
++  font: 600 22px "Caveat", cursive; color: var(--ink);
++  opacity: 0; transform: scale(0.6) rotate(-10deg); transition: all 0.25s;
++}
++.hx-card:hover .hx-bubble { opacity: 1; transform: scale(1) rotate(-6deg); }
++
++.hx-bento { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
++.hx-feature { min-height: 560px; box-shadow: 12px 12px 0 var(--pink); }
++.hx-feature h3 { font-size: clamp(30px, 3.2vw, 40px); }
++.hx-side { display: grid; grid-template-rows: 1fr 1fr; gap: 28px; }
++.hx-small { justify-content: space-between; min-height: 266px; }
++.hx-small .hx-card-copy { flex: 1; justify-content: space-between; }
++.hx-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 36px; }
++.hx-row .hx-card { background: var(--paper2); }
++.hx-row .hx-card:nth-child(3n + 1) { transform: rotate(-1deg); }
++.hx-row .hx-card:nth-child(3n + 2) { transform: rotate(1deg); }
++.hx-row .hx-card:nth-child(3n) { transform: rotate(-0.6deg); }
++.hx-row .hx-card-image { flex: none; height: 200px; min-height: 0; }
++.hx-row .hx-card h3 { font-size: 24px; }
++
++/* ask + confess tiles */
++.hx-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding-bottom: 80px; }
++.hx-tile {
++  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
++  min-height: 300px; padding: 44px;
++  border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule); color: var(--ink);
++}
++.hx-tile h3 { margin: 0 0 12px; font: italic 700 clamp(36px, 4vw, 52px) / 1 "Playfair Display", Georgia, serif; }
++.hx-tile p { margin: 0 0 20px; max-width: 380px; font-size: 16px; line-height: 1.5; }
++.hx-tile > * { position: relative; }
++.hx-tile-ask { background: var(--sage); box-shadow: 6px 6px 0 var(--pink); }
++.hx-tile-ask .hx-script { color: var(--ink); }
++.hx-tile-confess { background: var(--cantaloupe); }
++.hx-tile-confess .hx-script { color: var(--ink); }
++.hx-halftone {
++  position: absolute !important; right: 0; top: 0; width: 200px; height: 200px; opacity: 0.55;
++  background-image: radial-gradient(var(--pink) 2.5px, transparent 3px); background-size: 14px 14px;
++  -webkit-mask-image: linear-gradient(225deg, #000, transparent 70%); mask-image: linear-gradient(225deg, #000, transparent 70%);
++}
++.hx-paisley { position: absolute !important; right: 34px; top: 30px; width: 90px; height: 90px; transform: rotate(20deg); }
++.hx-tile-lotus { position: absolute !important; right: 26px; top: 22px; width: 110px; height: 77px; }
++.hx-link { font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.12em; }
++.hx-secret-q { position: absolute !important; right: 24px; bottom: 20px; }
++
++/* rabbit holes */
++.hx-holes { padding-bottom: 80px; text-align: center; }
++.hx-holes h2 { margin: 0 0 26px; font: italic 700 44px "Playfair Display", Georgia, serif; }
++.hx-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
++.hx-chip {
++  padding: 14px 24px; border: 1.5px solid var(--rule); border-radius: 999px;
++  font: 500 13px "DM Sans", sans-serif; letter-spacing: 0.14em; color: var(--ink);
++  transition: transform 0.2s;
++}
++.hx-chip:hover { transform: translateY(-4px) rotate(-2deg); }
++
++/* newsletter */
++.hx-letter {
++  overflow: hidden; padding: 72px 5vw; text-align: center;
++  background: var(--pink); border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule);
++}
++.hx-letter h2 { position: relative; margin: 0 0 14px; font: italic 900 clamp(44px, 5vw, 60px) / 1 "Playfair Display", Georgia, serif; }
++.hx-letter h2 span { color: var(--red); }
++.hx-letter p { position: relative; margin: 0 0 30px; font-size: 18px; }
++.hx-letter-form { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
++.hx-letter-form input {
++  width: 340px; max-width: 100%; min-height: 48px; padding: 0 22px;
++  border: 2px solid var(--rule); border-radius: 999px; background: var(--paper2); color: var(--ink); font-size: 16px;
++}
++.hx-letter-paisley { position: absolute; }
++.hx-lp-1 { left: 40px; top: 34px; width: 130px; height: 130px; transform: rotate(-15deg); }
++.hx-lp-2 { right: 50px; bottom: 30px; width: 150px; height: 150px; transform: rotate(160deg); }
++.hx-letter-status { margin: 20px 0 0 !important; font: 700 12px "DM Sans", sans-serif !important; letter-spacing: 0.12em; }
++
++/* popups */
++.hx-overlay {
++  position: fixed; inset: 0; z-index: 1000; padding: 16px;
++  display: flex; align-items: center; justify-content: center;
++  background: rgba(90, 34, 54, 0.6);
++}
++.hx-modal {
++  position: relative; width: 520px; max-width: 100%; padding: 36px;
++  background: var(--paper2); color: var(--ink);
++  border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule);
++  transform: rotate(-1deg); animation: hx-pop 0.3s ease-out;
++}
++.hx-modal h3 { margin: 4px 0 18px; font: italic 700 44px / 1 "Playfair Display", Georgia, serif; }
++.hx-modal label { display: block; margin-top: 4px; font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.12em; }
++.hx-modal input, .hx-modal textarea {
++  display: block; width: 100%; margin: 8px 0 16px; padding: 14px;
++  border: 2px solid var(--rule); border-radius: 12px; background: var(--paper); color: var(--ink);
++  font: 400 16px "DM Sans", sans-serif; resize: none;
++}
++.hx-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
++.hx-modal-status { margin: 0 0 14px; font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.1em; color: var(--red); }
++.hx-modal-close, .hx-toast-close {
++  position: absolute; top: 6px; right: 8px; width: 44px; height: 44px;
++  border: 0; background: none; color: var(--ink); font: 700 26px "DM Sans", sans-serif; cursor: pointer;
++}
++.hx-modal-thanks { width: 420px; padding: 40px 36px 32px; text-align: center; background: var(--pink); transform: rotate(1deg); }
++.hx-modal-thanks h3 { margin: 12px 0 8px; font-size: 40px; }
++.hx-modal-thanks p { margin: 0 0 22px; font-size: 16px; line-height: 1.5; }
++
++.hx-toast {
++  position: fixed; right: 24px; bottom: 24px; z-index: 900; width: 250px; padding: 18px 18px 16px;
++  background: var(--yellow); border: 2px solid var(--rule); border-radius: 18px; box-shadow: 5px 5px 0 var(--rule);
++  transform: rotate(3deg); animation: hx-pop 0.4s ease-out;
++}
++.hx-toast .hx-tape { left: 90px; background: rgba(246, 191, 211, 0.9); }
++.hx-toast .hx-script { display: block; margin-right: 30px; font-size: 24px; }
++.hx-toast p { margin: 4px 30px 10px 0; font-size: 14px; line-height: 1.45; }
++.hx-toast a { font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.12em; }
++
++@media (max-width: 900px) {
++  .hx-hero, .hx-bento, .hx-row, .hx-tiles { grid-template-columns: minmax(0, 1fr); }
++  .hx-hero { padding-top: 48px; }
++  .hx-collage { height: 440px; max-width: 460px; margin: 20px auto 0; }
++  .hx-badge { left: -10px; }
++  .hx-feature { min-height: 0; }
++  .hx-side { grid-template-rows: none; }
++  .hx-row .hx-card { transform: none !important; }
++  .hx-tile { padding: 32px 26px; }
++  .hx-lp-1, .hx-lp-2 { opacity: 0.5; }
++  .hx-toast { right: 12px; bottom: 12px; }
++}
++
++@media (max-width: 640px) {
++  .navbar { height: auto; padding: 12px 5vw; grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
++  .navbar nav { flex-wrap: wrap; justify-content: flex-start; gap: 6px 16px; }
++  .navbar nav a { padding: 8px 0; font-size: 10px; }
++  .hx-patch { width: 230px; height: 320px; }
++  .hx-polaroid { width: 220px; right: 0; padding-bottom: 54px; }
++  .hx-polaroid img, .hx-polaroid .hx-ph { height: 210px; }
++  .hx-collage { height: 400px; }
++  .hx-heading { flex-wrap: wrap; gap: 8px; }
++  .hx-modal { padding: 28px 22px; }
++  .hx-modal h3 { font-size: 36px; }
++}

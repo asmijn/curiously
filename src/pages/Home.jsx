@@ -1,10 +1,64 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Mail } from "lucide-react";
 import SecretClue from "../components/SecretClue";
+import { useAsk } from "../components/askContext";
+import { ThanksModal } from "../components/AskPopup";
+import { Sparkle, Lotus, Paisley, Starburst } from "../components/Doodles";
 import { supabase } from "../supabase";
 
+const TONES = ["pink", "yellow", "blue", "salmon", "sage", "peach"];
+const TONE_MAP = {
+  pink: "pink",
+  yellow: "yellow",
+  blue: "blue",
+  lavender: "salmon",
+  lav: "salmon",
+  mint: "sage",
+};
+
+function tone(article, index) {
+  return (
+    TONE_MAP[article?.color] ||
+    TONES[index % TONES.length]
+  );
+}
+
+function StoryCard({ article, index, className = "", large = false }) {
+  return (
+    <Link
+      to={`/article/${article.slug}`}
+      className={`hx-card hx-tone-${tone(article, index)} ${className}`}
+    >
+      <span className="hx-bubble">read me →</span>
+
+      {(large || className.includes("hx-photo")) && (
+        <div className="hx-card-image">
+          {article.coverImage ? (
+            <img src={article.coverImage} alt={article.title} />
+          ) : (
+            <div className="hx-ph">{article.category}</div>
+          )}
+        </div>
+      )}
+
+      <div className="hx-card-copy">
+        <span className="hx-pill">{article.category}</span>
+        <h3>{article.title}</h3>
+        {(large || className.includes("hx-photo")) && article.subtitle && (
+          <p>{article.subtitle}</p>
+        )}
+        {article.readTime && (
+          <span className="hx-meta">{article.readTime}</span>
+        )}
+      </div>
+    </Link>
+  );
+}
+
+
 export default function Home() {
+  const { openAsk } = useAsk();
+  const [showSubThanks, setShowSubThanks] = useState(false);
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -110,665 +164,242 @@ export default function Home() {
     setSubscribeStatus(
       "YOU'RE ON THE LIST ✦"
     );
+    setShowSubThanks(true);
   }
 
   /*
-   * FEATURED STORIES
-   *
-   * These are controlled from the Admin dashboard.
-   * Multiple articles can be featured.
+   * Featured story: manually featured in Admin, else the newest.
    */
-
-  const featuredArticles = articles.filter(
-    (article) => article.featured
-  );
-
-  /*
-   * If nothing has been manually featured yet,
-   * use the newest article as the fallback feature.
-   */
-
   const featured =
-    featuredArticles.length > 0
-      ? featuredArticles[0]
-      : articles[0];
+    articles.find((article) => article.featured) ||
+    articles[0];
 
-  /*
-   * Stories that should appear in Latest Stories.
-   *
-   * Remove all featured stories so they don't
-   * immediately repeat underneath the feature.
-   */
-
-  const featuredIds = new Set(
-    featuredArticles.map(
-      (article) => article.id
-    )
+  const others = articles.filter(
+    (article) => article.id !== featured?.id
   );
+  const sideStories = others.slice(0, 2);
+  const rowStories = others.slice(2, 5);
 
-  const latest = articles
-    .filter(
-      (article) =>
-        !featuredIds.has(article.id)
-    )
-    .slice(0, 6);
+  const CATEGORIES = [
+    "FASHION",
+    "MUSIC",
+    "ART",
+    "MEDIA",
+    "POLITICS",
+    "STEM",
+  ];
 
   return (
-    <main className="home-page">
+    <main className="hx-home">
 
-      {/* HERO / MAGAZINE COVER */}
+      {/* HERO */}
+      <section className="hx-hero">
+        <Sparkle className="hx-spark" style={{ left: "38%", top: 40, width: 34 }} />
+        <Sparkle className="hx-spark" color="var(--cantaloupe)" style={{ left: "2%", bottom: 36, width: 22 }} />
+        <Sparkle className="hx-spark" color="var(--sage)" style={{ left: "47%", bottom: 90, width: 28 }} />
 
-      <section className="home-cover">
-
-        <div className="home-cover-top">
-
-          <span>
-            VOL. 01 / 2026
-          </span>
-
-          <span>
-            QUESTIONS, EXPERIMENTS &
-            <br />
-            TINY OBSESSIONS
-          </span>
-
-          <span>
-            NO. 001
-          </span>
-
-        </div>
-
-        <div className="home-cover-title">
-
-          <span className="cover-small-word">
-            THE
+        <div className="hx-hero-copy">
+          <span className="hx-pill">VOL. 01 / 2026 · NO. 001</span>
+          <span className="hx-secret">
+            <SecretClue
+              to="/article/secret-001"
+              symbol="♡"
+              label="You found something curious."
+            />
           </span>
 
           <h1>
-            CURIOUSLY
+            Questions worth falling down the{" "}
+            <span className="hx-squiggle">
+              rabbit hole
+              <svg aria-hidden="true" viewBox="0 0 300 14" preserveAspectRatio="none">
+                <path d="M2 8C20 0 30 14 50 7C70 0 80 14 100 7C120 0 130 14 150 7C170 0 180 14 200 7C220 0 230 14 250 7C270 0 280 14 298 7" />
+              </svg>
+            </span>{" "}
+            for.
           </h1>
 
-          <span className="cover-heart">
-  <SecretClue
-    to="/article/secret-001"
-    symbol="♡"
-    label="You found something curious."
-  />
-</span>
+          <p>
+            A digital magazine about the things hiding in plain
+            sight: questions, experiments and tiny obsessions.
+          </p>
 
-        </div>
-
-        <div className="home-cover-bottom">
-
-          <span>
-            A DIGITAL MAGAZINE
-            <br />
-            ABOUT THE THINGS
-            <br />
-            HIDING IN PLAIN SIGHT.
-          </span>
-
-          <span className="cover-question">
-            ?
-          </span>
-
-          <span className="cover-date">
-            SEPTEMBER
-            <br />
-            2026
-          </span>
-
-        </div>
-
-      </section>
-
-
-      {/* INTRO */}
-
-      <section className="home-intro">
-
-        <div className="section-kicker">
-          WELCOME TO CURIOUSLY
-        </div>
-
-        <div className="home-intro-grid">
-
-          <h2>
-            FOR PEOPLE WHO
-            <br />
-            <em>
-              CAN'T LEAVE A QUESTION
-            </em>
-            <br />
-            ALONE.
-          </h2>
-
-          <div>
-
-            <p>
-              CURIOUSLY is a digital magazine
-              about the things hiding in plain
-              sight — from internet rabbit holes
-              to strange data, fashion cycles,
-              music, culture, and the questions
-              that keep us thinking.
-            </p>
-
-            <Link
-              to="/articles"
-              className="text-arrow"
-            >
-              EXPLORE THE MAGAZINE
-              <ArrowRight size={14} />
+          <div className="hx-actions">
+            <Link to="/articles" className="hx-btn hx-btn-primary">
+              Read the latest issue →
             </Link>
-
+            <button type="button" className="hx-btn hx-btn-ghost" onClick={openAsk}>
+              Ask a question
+            </button>
           </div>
-
         </div>
 
+        <div className="hx-collage">
+          <button type="button" className="hx-badge" onClick={openAsk} aria-label="Ask me anything">
+            <svg viewBox="0 0 130 130" className="hx-spin">
+              <circle cx="65" cy="65" r="63" fill="var(--yellow)" stroke="var(--rule)" strokeWidth="2" />
+              <path id="hx-ring" d="M65,65 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0" fill="none" />
+              <text fontFamily="DM Sans" fontWeight="700" fontSize="10.5" fill="var(--ink)">
+                <textPath href="#hx-ring" textLength="288" lengthAdjust="spacing">ASK ME ANYTHING ✦ ASK ME ANYTHING ✦</textPath>
+              </text>
+            </svg>
+            <span>?</span>
+          </button>
+          <span className="hx-clickme" aria-hidden="true">click me!</span>
+
+          <div className="hx-patch" aria-hidden="true" />
+
+          <div className="hx-polaroid">
+            <i className="hx-tape" aria-hidden="true" />
+            {featured?.coverImage ? (
+              <img src={featured.coverImage} alt={featured.title} />
+            ) : (
+              <div className="hx-ph">this month</div>
+            )}
+            <span className="hx-script">this month’s obsession</span>
+          </div>
+
+          <Starburst className="hx-burst" />
+          <Lotus className="hx-lotus" />
+        </div>
       </section>
 
 
-      {/* FEATURED STORY */}
-
-      {!loading && featured && (
-        <section className="home-featured">
-
-          <div className="home-section-header">
-
-            <div>
-
-              <span className="section-kicker">
-                THE FEATURE
-              </span>
-
-              <span className="section-number">
-                01 / 01
-              </span>
-
-            </div>
-
-            <span>
-              CURRENT RABBIT HOLE
-            </span>
-
-          </div>
-
-
-          {/* MAIN FEATURE */}
-
-          <Link
-            to={`/article/${featured.slug}`}
-            className={`home-featured-card home-featured-${
-              featured.color || "pink"
-            }`}
-          >
-
-            <div className="home-featured-image">
-
-              {featured.coverImage ? (
-
-                <img
-                  src={featured.coverImage}
-                  alt={featured.title}
-                />
-
-              ) : (
-
-                <div className="home-featured-placeholder">
-                  {featured.category}
-                </div>
-
-              )}
-
-              <span className="home-featured-figure">
-                FIG. 01
-              </span>
-
-              <span className="home-featured-sticker">
-                READ ME →
-              </span>
-
-            </div>
-
-
-            <div className="home-featured-copy">
-
-              <div className="home-featured-meta">
-
-                <span>
-                  {featured.category}
-                </span>
-
-                <span>
-                  ✦
-                </span>
-
-                <span>
-                  {featured.format ||
-                    "FEATURE"}
-                </span>
-
-              </div>
-
-              <h2>
-                {featured.title}
-              </h2>
-
-              <p>
-                {featured.subtitle}
-              </p>
-
-              <div className="home-featured-footer">
-
-                <span>
-                  {featured.readTime}
-                </span>
-
-                <span>
-                  READ STORY →
-                </span>
-
-              </div>
-
-            </div>
-
-          </Link>
-
-
-          {/* ADDITIONAL FEATURED STORIES */}
-
-          {featuredArticles.length > 1 && (
-
-            <div className="home-featured-secondary">
-
-              {featuredArticles
-                .slice(1)
-                .map(
-                  (article, index) => (
-
-                    <Link
-                      key={article.id}
-                      to={`/article/${article.slug}`}
-                      className={`home-story-card home-story-${
-                        article.color ||
-                        "pink"
-                      }`}
-                    >
-
-                      <div className="home-story-image">
-
-                        {article.coverImage ? (
-
-                          <img
-                            src={
-                              article.coverImage
-                            }
-                            alt={
-                              article.title
-                            }
-                          />
-
-                        ) : (
-
-                          <div className="home-story-placeholder">
-                            {article.category}
-                          </div>
-
-                        )}
-
-                        <span>
-                          {String(
-                            index + 2
-                          ).padStart(2, "0")}
-                        </span>
-
-                      </div>
-
-
-                      <div className="home-story-copy">
-
-                        <div className="home-story-meta">
-                          {article.category}
-                          {" · "}
-                          {article.format ||
-                            "FEATURE"}
-                        </div>
-
-                        <h3>
-                          {article.title}
-                        </h3>
-
-                        <p>
-                          {article.subtitle}
-                        </p>
-
-                        <span className="home-story-read">
-                          READ →
-                        </span>
-
-                      </div>
-
-                    </Link>
-
-                  )
-                )}
-
-            </div>
-
-          )}
-
-        </section>
-      )}
-
-
-      {/* CATEGORIES */}
-
-      <section className="home-categories">
-
-        <div className="section-kicker">
-          BROWSE BY CURIOSITY
+      {/* THIS ISSUE */}
+      <section className="hx-issue">
+        <div className="hx-heading">
+          <h2>
+            This issue
+            <Sparkle className="hx-spark" style={{ right: -42, top: -8, width: 30 }} />
+            <Sparkle className="hx-spark" color="var(--cantaloupe)" style={{ right: -62, top: 34, width: 18 }} />
+          </h2>
+          <Link to="/articles">SEE ALL STORIES →</Link>
         </div>
-
-        <div className="home-category-list">
-
-          {[
-            "FASHION",
-            "MUSIC",
-            "ART",
-            "MEDIA",
-            "POLITICS",
-            "STEM",
-          ].map(
-            (category, index) => (
-
-              <Link
-                key={category}
-                to={`/articles?category=${category}`}
-                className={`home-category home-category-${
-                  index + 1
-                }`}
-              >
-
-                <span>
-                  0{index + 1}
-                </span>
-
-                <strong>
-                  {category}
-                </strong>
-
-                <ArrowRight size={15} />
-
-              </Link>
-
-            )
-          )}
-
-        </div>
-
-      </section>
-
-
-      {/* LATEST STORIES */}
-
-      <section className="home-latest">
-
-        <div className="home-section-header">
-
-          <div>
-
-            <span className="section-kicker">
-              FRESH FROM THE RABBIT HOLE
-            </span>
-
-            <span className="section-number">
-              02 / 03
-            </span>
-
-          </div>
-
-          <Link to="/articles">
-            VIEW ALL →
-          </Link>
-
-        </div>
-
 
         {loading ? (
-
-          <div className="home-loading">
-            LOADING THE RABBIT HOLE...
-          </div>
-
+          <div className="hx-empty">LOADING THE RABBIT HOLE...</div>
+        ) : !featured ? (
+          <div className="hx-empty">THE FIRST ISSUE IS COMING SOON ✦</div>
         ) : (
+          <>
+            <div className="hx-bento">
+              <StoryCard article={featured} index={0} className="hx-feature" large />
 
-          <div className="home-latest-grid">
+              <div className="hx-side">
+                {sideStories.map((article, i) => (
+                  <StoryCard key={article.id} article={article} index={i + 1} className="hx-small" />
+                ))}
+              </div>
+            </div>
 
-            {latest.map(
-              (article, index) => (
-
-                <Link
-                  to={`/article/${article.slug}`}
-                  className={`home-story-card home-story-${
-                    article.color ||
-                    "pink"
-                  }`}
-                  key={article.slug}
-                >
-
-                  <div className="home-story-image">
-
-                    {article.coverImage ? (
-
-                      <img
-                        src={
-                          article.coverImage
-                        }
-                        alt={
-                          article.title
-                        }
-                      />
-
-                    ) : (
-
-                      <div className="home-story-placeholder">
-                        {article.category}
-                      </div>
-
-                    )}
-
-                    <span>
-                      {String(
-                        index + 1
-                      ).padStart(2, "0")}
-                    </span>
-
-                  </div>
-
-
-                  <div className="home-story-copy">
-
-                    <div className="home-story-meta">
-                      {article.category}
-                      {" · "}
-                      {article.format ||
-                        "STORY"}
-                    </div>
-
-                    <h3>
-                      {article.title}
-                    </h3>
-
-                    <p>
-                      {article.subtitle}
-                    </p>
-
-                    <span className="home-story-read">
-                      READ →
-                    </span>
-
-                  </div>
-
-                </Link>
-
-              )
+            {rowStories.length > 0 && (
+              <div className="hx-row">
+                {rowStories.map((article, i) => (
+                  <StoryCard key={article.id} article={article} index={i + 3} className="hx-photo" />
+                ))}
+              </div>
             )}
-
-          </div>
-
+          </>
         )}
-
       </section>
 
 
-      {/* CURIOSITY */}
-
-      <section className="home-curiosity">
-
-      <span className="cover-question">
-  <SecretClue
-    to="/article/secret-002"
-    symbol="?"
-    label="You found another secret."
-    className="secret-clue-large"
-  />
-</span>
-
-        <div className="section-kicker">
-          A LITTLE SOMETHING TO THINK ABOUT
+      {/* ASK + CONFESS */}
+      <section className="hx-tiles">
+        <div className="hx-tile hx-tile-ask">
+          <div className="hx-halftone" aria-hidden="true" />
+          <Paisley className="hx-paisley" />
+          <span className="hx-script">got a question?</span>
+          <div>
+            <h3>Ask Curiously</h3>
+            <p>Send in something you’ve always wondered. We might turn it into a story.</p>
+            <button type="button" className="hx-btn hx-btn-yellow" onClick={openAsk}>
+              Ask now →
+            </button>
+          </div>
+          <span className="hx-secret hx-secret-q">
+            <SecretClue
+              to="/article/secret-002"
+              symbol="?"
+              label="You found another secret."
+            />
+          </span>
         </div>
 
-        <h2>
-          WHAT'S SOMETHING
-          <br />
-          <em>
-            YOU'VE ALWAYS WONDERED?
-          </em>
-        </h2>
-
-        <p>
-          Send it our way. It might become
-          the next rabbit hole.
-        </p>
-
-        <Link
-          to="/ask"
-          className="home-curiosity-button"
-        >
-          SEND A QUESTION →
+        <Link to="/confessions" className="hx-tile hx-tile-confess">
+          <Lotus className="hx-tile-lotus" />
+          <span className="hx-script">shhh…</span>
+          <div>
+            <h3>Confessions</h3>
+            <p>Anonymous, honest and a little bit unhinged. Read them or add your own.</p>
+            <span className="hx-link">READ THEM →</span>
+          </div>
         </Link>
+      </section>
 
+
+      {/* RABBIT HOLES */}
+      <section className="hx-holes">
+        <h2>Pick a rabbit hole</h2>
+        <div className="hx-chips">
+          {CATEGORIES.map((category, index) => (
+            <Link
+              key={category}
+              to={`/articles?category=${category}`}
+              className={`hx-chip hx-tone-${TONES[index]}`}
+            >
+              {category}
+            </Link>
+          ))}
+        </div>
       </section>
 
 
       {/* NEWSLETTER */}
+      <section className="hx-letter" id="mail">
+        <Paisley className="hx-letter-paisley hx-lp-1" fill="var(--yellow)" />
+        <Paisley className="hx-letter-paisley hx-lp-2" fill="var(--cantaloupe)" />
+        <Sparkle className="hx-spark" style={{ left: "26%", bottom: 50, width: 30 }} />
+        <Sparkle className="hx-spark" color="var(--paper2)" style={{ left: "72%", top: 40, width: 26 }} />
 
-      <section
-        className="home-newsletter"
-        id="mail"
-      >
+        <h2>
+          Stay <span>curious.</span>
+        </h2>
+        <p>New questions and experiments, straight to your inbox.</p>
 
-        <div className="home-newsletter-icon">
-          <Mail size={20} />
-        </div>
-
-        <div className="home-newsletter-copy">
-
-          <span className="section-kicker">
-            THE CURIOUSLY LETTER
-          </span>
-
-          <h2>
-            A FEW GOOD
-            <br />
-            <em>
-              RABBIT HOLES.
-            </em>
-          </h2>
-
-          <p>
-            Occasional stories, experiments,
-            internet archaeology, and things
-            worth wondering about.
-          </p>
-
-        </div>
-
-
-        <form
-          className="home-newsletter-form"
-          onSubmit={handleSubscribe}
-        >
-
-          <label htmlFor="home-email">
-            YOUR EMAIL
-          </label>
-
-          <div>
-
-            <input
-              id="home-email"
-              type="email"
-              value={email}
-              onChange={(event) =>
-                setEmail(
-                  event.target.value
-                )
-              }
-              placeholder="hello@example.com"
-              required
-              autoComplete="email"
-              disabled={
-                subscribeStatus ===
-                "SUBSCRIBING..."
-              }
-            />
-
-            <button
-              type="submit"
-              disabled={
-                subscribeStatus ===
-                "SUBSCRIBING..."
-              }
-            >
-              {subscribeStatus ===
-              "SUBSCRIBING..."
-                ? "..."
-                : "→"}
-            </button>
-
-          </div>
-
-          {subscribeStatus && (
-            <p className="home-newsletter-status">
-              {subscribeStatus}
-            </p>
-          )}
-
+        <form className="hx-letter-form" onSubmit={handleSubscribe}>
+          <label htmlFor="home-email" className="hx-sr">YOUR EMAIL</label>
+          <input
+            id="home-email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="your@email.com"
+            required
+            autoComplete="email"
+            disabled={subscribeStatus === "SUBSCRIBING..."}
+          />
+          <button
+            type="submit"
+            className="hx-btn hx-btn-dark"
+            disabled={subscribeStatus === "SUBSCRIBING..."}
+          >
+            {subscribeStatus === "SUBSCRIBING..." ? "..." : "Subscribe"}
+          </button>
         </form>
 
+        {subscribeStatus && (
+          <p className="hx-letter-status">{subscribeStatus}</p>
+        )}
       </section>
 
-
-      {/* END */}
-
-      <section className="home-end">
-
-        <span>
-          MADE WITH CURIOSITY
-        </span>
-
-        <span>
-          ✦
-        </span>
-
-        <span>
-          VOL. 01 / 2026
-        </span>
-
-      </section>
-
+      {showSubThanks && (
+        <ThanksModal
+          title="You’re in!"
+          body="Watch your inbox for the next issue."
+          onClose={() => setShowSubThanks(false)}
+        />
+      )}
     </main>
   );
 }

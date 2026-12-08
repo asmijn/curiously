@@ -325,7 +325,7 @@ export default function AdminInsights() {
               style={{
                 margin: "8px 0 0",
                 fontFamily:
-                  '"DM Mono", monospace',
+                  '"DM Sans", sans-serif',
                 fontSize: "12px",
               }}
             >
@@ -344,7 +344,7 @@ export default function AdminInsights() {
               style={{
                 margin: "8px 0 0",
                 fontFamily:
-                  '"DM Mono", monospace',
+                  '"DM Sans", sans-serif',
                 fontSize: "12px",
               }}
             >
@@ -362,7 +362,7 @@ export default function AdminInsights() {
               style={{
                 margin: "8px 0 0",
                 fontFamily:
-                  '"DM Mono", monospace',
+                  '"DM Sans", sans-serif',
                 fontSize: "12px",
                 wordBreak: "break-word",
               }}
@@ -509,7 +509,7 @@ export default function AdminInsights() {
                     <span
                       style={{
                         fontFamily:
-                          '"DM Mono", monospace',
+                          '"DM Sans", sans-serif',
                         fontSize: "10px",
                         color:
                           "var(--muted)",
@@ -538,7 +538,7 @@ export default function AdminInsights() {
                     <span
                       style={{
                         fontFamily:
-                          '"DM Mono", monospace',
+                          '"DM Sans", sans-serif',
                         fontSize: "9px",
                         color:
                           "var(--muted)",
