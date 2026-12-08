@@ -28,11 +28,24 @@ export default function AdminNotes() {
 
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
         navigate("/admin/login");
         return;
       }
+
+      const { data: adminRecord, error: adminError } = await supabase
+        .from("curious_note_admins")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (adminError || !adminRecord) {
+        setStatus("THIS ACCOUNT DOES NOT HAVE ACCESS TO THE CURIOUS NOTE EDITOR.");
+        setLoading(false);
+        return;
+      }
+
       await loadNotes();
     }
     init();
@@ -45,7 +58,7 @@ export default function AdminNotes() {
       .order("created_at", { ascending: false });
     if (error) {
       console.error("Admin notes error:", error);
-      setStatus("Could not load notes. Make sure the Curious Note SQL setup has been run in Supabase.");
+      setStatus("COULD NOT LOAD NOTES. CHECK THE SUPABASE TABLE AND POLICIES.");
     } else {
       setNotes(data || []);
     }
@@ -106,7 +119,7 @@ export default function AdminNotes() {
     const { error } = await query;
     if (error) {
       console.error("Saving Curious Note failed:", error);
-      setStatus(error.code === "23505" ? "THAT URL SLUG IS ALREADY IN USE." : "SAVE FAILED. CHECK THE SUPABASE TABLE AND POLICIES.");
+      setStatus(error.code === "23505" ? "THAT URL SLUG IS ALREADY IN USE." : "SAVE FAILED. CHECK YOUR ADMIN ACCESS AND SUPABASE POLICIES.");
     } else {
       setStatus(publish ? "NOTE PUBLISHED." : "DRAFT SAVED.");
       setForm(emptyForm);
