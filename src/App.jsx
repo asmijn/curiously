@@ -4,6 +4,8 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 
 import Home from "./pages/Home";
+import CuriousNote from "./pages/CuriousNote";
+import AdminNotes from "./pages/AdminNotes";
 import Articles from "./pages/Articles";
 import Article from "./pages/Article";
 import Saved from "./pages/Saved";
@@ -24,6 +26,8 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/the-note" element={<CuriousNote />} />
+        <Route path="/admin/notes" element={<AdminNotes />} />
 
         <Route
           path="/articles"
