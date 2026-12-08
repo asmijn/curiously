@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Bookmark,
@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../supabase";
+import { useAuth } from "../auth/authContext";
 import ArticleCard from "../components/ArticleCard";
 
 /* =========================================================
@@ -241,6 +242,8 @@ function renderArticleBody(body) {
 
 export default function Article() {
   const { id } = useParams();
+  const location = useLocation();
+  const { user, loading: authLoading } = useAuth();
 
   const [article, setArticle] =
     useState(null);
@@ -443,7 +446,6 @@ export default function Article() {
         );
 
         loadLikes(data.id);
-        loadBookmark(data.id);
         loadComments(data.id);
         loadReceipts(data.id);
         loadRelatedStories(data);
@@ -662,6 +664,88 @@ export default function Article() {
   }
 
   /* =========================================================
+     ACCOUNT: SAVED STATE, READING PROGRESS, RESUME
+     ========================================================= */
+
+  useEffect(() => {
+    if (!article?.id || authLoading) return;
+
+    loadBookmark(article.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [article?.id, user?.id, authLoading]);
+
+  const hasScrolledRef = useRef(false);
+
+  useEffect(() => {
+    function markScrolled() {
+      hasScrolledRef.current = true;
+    }
+
+    window.addEventListener("scroll", markScrolled, { passive: true });
+
+    return () => window.removeEventListener("scroll", markScrolled);
+  }, []);
+
+  // Save how far a logged-in reader has got (only after they scroll,
+  // so merely opening a story never wipes the saved place).
+  useEffect(() => {
+    if (!user || !article?.id || !hasScrolledRef.current) return undefined;
+
+    const timer = setTimeout(() => {
+      const row = {
+        user_id: user.id,
+        article_id: article.id,
+        progress: Math.round(readingProgress * 100) / 100,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (readingProgress >= 92) row.completed = true;
+
+      supabase
+        .from("reading_progress")
+        .upsert(row, { onConflict: "user_id,article_id" })
+        .then(({ error }) => {
+          if (error) console.error("Progress save error:", error);
+        });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [readingProgress, user, article?.id]);
+
+  // "Continue reading" links from the Library arrive with ?resume=1.
+  const wantsResume = new URLSearchParams(location.search).get("resume") === "1";
+
+  useEffect(() => {
+    if (!wantsResume || !user || !article?.id) return undefined;
+
+    let cancelled = false;
+    let timer;
+
+    supabase
+      .from("reading_progress")
+      .select("progress")
+      .eq("article_id", article.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const savedPercent = Number(data?.progress);
+
+        if (cancelled || !(savedPercent > 2 && savedPercent < 95)) return;
+
+        timer = setTimeout(() => {
+          const height = document.documentElement.scrollHeight - window.innerHeight;
+
+          window.scrollTo({ top: (height * savedPercent) / 100, behavior: "smooth" });
+        }, 700);
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsResume, user?.id, article?.id]);
+
+  /* =========================================================
      BOOKMARKS
      ========================================================= */
 
@@ -669,6 +753,23 @@ export default function Article() {
     articleId
   ) {
     try {
+      if (user) {
+        const { data, error } =
+          await supabase
+            .from("user_bookmarks")
+            .select("article_id")
+            .eq("article_id", articleId)
+            .maybeSingle();
+
+        if (error) {
+          console.error("Error loading bookmark:", error);
+          return;
+        }
+
+        setSaved(!!data);
+        return;
+      }
+
       const visitorId =
         getVisitorId();
 
@@ -708,6 +809,30 @@ export default function Article() {
 
   async function toggleSave() {
     if (!article) return;
+
+    if (user) {
+      try {
+        if (saved) {
+          const { error } = await supabase
+            .from("user_bookmarks")
+            .delete()
+            .eq("article_id", article.id)
+            .eq("user_id", user.id);
+          if (error) throw error;
+          setSaved(false);
+        } else {
+          const { error } = await supabase
+            .from("user_bookmarks")
+            .insert({ article_id: article.id });
+          if (error) throw error;
+          setSaved(true);
+        }
+      } catch (err) {
+        console.error("Error toggling bookmark:", err);
+      }
+
+      return;
+    }
 
     try {
       const visitorId =

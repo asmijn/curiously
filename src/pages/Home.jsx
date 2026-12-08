@@ -405,6 +405,11 @@ export default function Home() {
         {subscribeStatus && (
           <p className="hx-letter-status">{subscribeStatus}</p>
         )}
+
+        <p className="hx-letter-account">
+          Want to save stories and get members-only updates?{" "}
+          <Link to="/account?mode=signup">Create a free account →</Link>
+        </p>
       </section>
 
       {showSubThanks && (

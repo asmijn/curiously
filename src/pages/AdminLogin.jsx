@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabase";
+import { getAdminAuth } from "../auth/adminCheck";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -23,6 +24,16 @@ export default function AdminLogin() {
 
     if (error) {
       setError("Incorrect email or password.");
+      setLoading(false);
+      return;
+    }
+
+    const {
+      data: { user },
+    } = await getAdminAuth();
+
+    if (!user) {
+      setError("That account isn't an admin account. If you're a reader, log in from the Join / Library page.");
       setLoading(false);
       return;
     }

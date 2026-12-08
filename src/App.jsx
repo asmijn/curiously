@@ -3,6 +3,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import SubmitWork from "./pages/SubmitWork";
+import { AuthProvider } from "./auth/AuthProvider";
+import Account from "./pages/Account";
+import Library from "./pages/Library";
+import Members from "./pages/Members";
 import Ticker from "./components/Ticker";
 import NewIssueToast from "./components/NewIssueToast";
 import { AskProvider } from "./components/AskPopup";
@@ -24,6 +28,7 @@ import AdminInsights from "./pages/AdminInsights";
 export default function App() {
   return (
     <BrowserRouter>
+      <AuthProvider>
       <AskProvider>
       <Ticker />
       <Navbar />
@@ -60,6 +65,12 @@ export default function App() {
           path="/ask"
           element={<AskCuriously />}
         />
+
+        <Route path="/account" element={<Account />} />
+
+        <Route path="/library" element={<Library />} />
+
+        <Route path="/members" element={<Members />} />
 
         <Route
           path="/submit"
@@ -105,6 +116,7 @@ export default function App() {
       <Footer />
       <NewIssueToast />
       </AskProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
