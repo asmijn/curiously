@@ -1,0 +1,1136 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index ec0922e..b2badfb 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
+ 
+ import Navbar from "./components/Navbar";
+ import Footer from "./components/Footer";
++import SubmitWork from "./pages/SubmitWork";
+ import Ticker from "./components/Ticker";
+ import NewIssueToast from "./components/NewIssueToast";
+ import { AskProvider } from "./components/AskPopup";
+@@ -60,6 +61,11 @@ export default function App() {
+           element={<AskCuriously />}
+         />
+ 
++        <Route
++          path="/submit"
++          element={<SubmitWork />}
++        />
++
+         <Route
+           path="/confessions"
+           element={<Confessions />}
+diff --git a/src/components/AdminWorkSubmissions.jsx b/src/components/AdminWorkSubmissions.jsx
+new file mode 100644
+index 0000000..db78af8
+--- /dev/null
++++ b/src/components/AdminWorkSubmissions.jsx
+@@ -0,0 +1,460 @@
++import { useEffect, useMemo, useState } from "react";
++import { useNavigate } from "react-router-dom";
++import { supabase } from "../supabase";
++
++const STATUSES = ["new", "reviewing", "accepted", "rejected", "published"];
++
++function slugify(text) {
++  return String(text)
++    .toLowerCase()
++    .replace(/[^a-z0-9]+/g, "-")
++    .replace(/^-+|-+$/g, "")
++    .slice(0, 60);
++}
++
++function formatDate(value) {
++  if (!value) return "";
++  return new Date(value).toLocaleDateString("en-US", {
++    month: "short",
++    day: "numeric",
++    year: "numeric",
++  });
++}
++
++/*
++ * Admin panel for work that readers send in at /submit.
++ * Rendered inside the existing Admin page. Admin.jsx already checks login.
++ */
++export default function AdminWorkSubmissions({ categories = [] }) {
++  const navigate = useNavigate();
++
++  const [items, setItems] = useState([]);
++  const [loading, setLoading] = useState(true);
++  const [error, setError] = useState("");
++  const [notice, setNotice] = useState("");
++  const [filter, setFilter] = useState("new");
++  const [openId, setOpenId] = useState("");
++  const [busyId, setBusyId] = useState("");
++  const [pdfUrls, setPdfUrls] = useState({});
++  const [notes, setNotes] = useState({});
++
++  useEffect(() => {
++    let cancelled = false;
++
++    async function load() {
++      const { data, error: loadError } = await supabase
++        .from("work_submissions")
++        .select("*")
++        .order("created_at", { ascending: false });
++
++      if (cancelled) return;
++
++      if (loadError) {
++        console.error("Work submissions error:", loadError);
++        setError(
++          loadError.code === "42P01" || loadError.code === "PGRST205"
++            ? "The work_submissions table doesn't exist yet. Run supabase/work_submissions.sql in the Supabase SQL Editor."
++            : "Could not load submissions."
++        );
++        setItems([]);
++      } else {
++        setItems(data || []);
++      }
++
++      setLoading(false);
++    }
++
++    load();
++
++    return () => {
++      cancelled = true;
++    };
++  }, []);
++
++  const counts = useMemo(() => {
++    const result = { all: items.length };
++    STATUSES.forEach((status) => {
++      result[status] = items.filter((item) => item.status === status).length;
++    });
++    return result;
++  }, [items]);
++
++  const visible =
++    filter === "all" ? items : items.filter((item) => item.status === filter);
++
++  async function toggleOpen(item) {
++    const next = openId === item.id ? "" : item.id;
++    setOpenId(next);
++
++    // PDFs live in a private bucket: make a short-lived link on demand.
++    if (next && item.file_path && !pdfUrls[item.id]) {
++      const { data, error: urlError } = await supabase.storage
++        .from("work-submissions")
++        .createSignedUrl(item.file_path, 60 * 30);
++
++      if (urlError) {
++        console.error("Signed URL error:", urlError);
++        return;
++      }
++
++      setPdfUrls((current) => ({ ...current, [item.id]: data.signedUrl }));
++    }
++  }
++
++  async function patch(item, changes) {
++    setBusyId(item.id);
++    setNotice("");
++
++    const { error: updateError } = await supabase
++      .from("work_submissions")
++      .update(changes)
++      .eq("id", item.id);
++
++    setBusyId("");
++
++    if (updateError) {
++      console.error("Update error:", updateError);
++      setNotice("Could not save that change.");
++      return false;
++    }
++
++    setItems((current) =>
++      current.map((row) => (row.id === item.id ? { ...row, ...changes } : row))
++    );
++    return true;
++  }
++
++  async function saveNotes(item) {
++    const value = (notes[item.id] ?? item.admin_notes ?? "").trim();
++    const ok = await patch(item, { admin_notes: value || null });
++    if (ok) setNotice("Notes saved.");
++  }
++
++  async function remove(item) {
++    if (!window.confirm(`Delete "${item.title}"? This also deletes its PDF.`)) {
++      return;
++    }
++
++    setBusyId(item.id);
++
++    if (item.file_path) {
++      await supabase.storage.from("work-submissions").remove([item.file_path]);
++    }
++
++    const { error: deleteError } = await supabase
++      .from("work_submissions")
++      .delete()
++      .eq("id", item.id);
++
++    setBusyId("");
++
++    if (deleteError) {
++      console.error("Delete error:", deleteError);
++      setNotice("Could not delete that submission.");
++      return;
++    }
++
++    setItems((current) => current.filter((row) => row.id !== item.id));
++  }
++
++  /*
++   * Turns a submission into an UNPUBLISHED draft article, then opens it in
++   * the normal editor so it can be polished and published from there.
++   */
++  async function createDraft(item) {
++    setBusyId(item.id);
++    setNotice("");
++
++    const slug = `${slugify(item.title) || "submission"}-${Math.random()
++      .toString(36)
++      .slice(2, 6)}`;
++
++    const matched = categories.find(
++      (category) =>
++        category.name?.toLowerCase() === (item.category_name || "").toLowerCase()
++    );
++
++    const text =
++      item.body?.trim() ||
++      item.summary?.trim() ||
++      "This piece was submitted as a PDF. See the original PDF in The Receipts below.";
++
++    const { data: article, error: articleError } = await supabase
++      .from("articles")
++      .insert({
++        slug,
++        title: item.title,
++        subtitle: item.summary || "",
++        category_id: matched?.id || null,
++        format: "",
++        tag: "",
++        read_time: "",
++        date: "",
++        color: "pink",
++        dek: item.credit_as === "anonymous" ? "Submitted anonymously" : `By ${item.name}`,
++        cover_image: null,
++        content: "",
++        published: false,
++        sections: [{ heading: "", body: text }],
++        secret: false,
++        secret_code: null,
++        marginalia: [],
++      })
++      .select("id, slug")
++      .single();
++
++    if (articleError) {
++      console.error("Create draft error:", articleError);
++      setBusyId("");
++      setNotice("Could not create the draft article.");
++      return;
++    }
++
++    // Copy the PDF somewhere public and link it from the article's receipts.
++    if (item.file_path) {
++      try {
++        const { data: blob, error: downloadError } = await supabase.storage
++          .from("work-submissions")
++          .download(item.file_path);
++
++        if (downloadError) throw downloadError;
++
++        const publicPath = `submissions/${slug}.pdf`;
++
++        const { error: uploadError } = await supabase.storage
++          .from("article-covers")
++          .upload(publicPath, blob, {
++            contentType: "application/pdf",
++            upsert: false,
++          });
++
++        if (uploadError) throw uploadError;
++
++        const { data: publicData } = supabase.storage
++          .from("article-covers")
++          .getPublicUrl(publicPath);
++
++        const { error: receiptError } = await supabase
++          .from("article_receipts")
++          .insert({
++            article_id: article.id,
++            type: "SOURCE",
++            title: "Read the original PDF",
++            description: item.file_name || null,
++            source_url: publicData.publicUrl,
++            image_url: null,
++            author: item.credit_as === "anonymous" ? null : item.name,
++            publication: "Curiously",
++            published_date: null,
++            sort_order: 0,
++          });
++
++        if (receiptError) throw receiptError;
++      } catch (pdfError) {
++        console.error("PDF attach error:", pdfError);
++        setNotice(
++          "Draft created, but the PDF couldn't be attached automatically. Add it in the editor."
++        );
++      }
++    }
++
++    await patch(item, { status: "accepted", article_slug: article.slug });
++    setBusyId("");
++    navigate(`/admin/edit/${article.slug}`);
++  }
++
++  return (
++    <section className="admin-section wk-section" id="work-submissions">
++      <div className="wk-heading">
++        <h2>
++          Submitted work
++          {counts.new > 0 && <span className="wk-badge">{counts.new} new</span>}
++        </h2>
++        <p>
++          Work readers send in at <code>/submit</code>. Review it, then turn it
++          into a draft article.
++        </p>
++      </div>
++
++      {error && <p className="wk-error">{error}</p>}
++
++      {!error && (
++        <>
++          <div className="wk-filters" role="tablist" aria-label="Filter submissions">
++            {["new", "reviewing", "accepted", "published", "rejected", "all"].map(
++              (key) => (
++                <button
++                  key={key}
++                  type="button"
++                  role="tab"
++                  aria-selected={filter === key}
++                  className={`wk-filter ${filter === key ? "is-active" : ""}`}
++                  onClick={() => setFilter(key)}
++                >
++                  {key.toUpperCase()} · {counts[key] ?? 0}
++                </button>
++              )
++            )}
++          </div>
++
++          {notice && <p className="wk-notice" role="status">{notice}</p>}
++
++          {loading ? (
++            <p className="wk-empty">LOADING…</p>
++          ) : visible.length === 0 ? (
++            <p className="wk-empty">NOTHING HERE YET ✦</p>
++          ) : (
++            <ul className="wk-list">
++              {visible.map((item) => {
++                const open = openId === item.id;
++                const busy = busyId === item.id;
++
++                return (
++                  <li key={item.id} className={`wk-item wk-${item.status}`}>
++                    <button
++                      type="button"
++                      className="wk-row"
++                      aria-expanded={open}
++                      onClick={() => toggleOpen(item)}
++                    >
++                      <span className={`wk-status wk-status-${item.status}`}>
++                        {item.status}
++                      </span>
++                      <strong>{item.title}</strong>
++                      <span className="wk-meta">
++                        {item.name} · {formatDate(item.created_at)}
++                        {item.file_path ? " · PDF" : ""}
++                        {item.body ? " · TEXT" : ""}
++                      </span>
++                    </button>
++
++                    {open && (
++                      <div className="wk-detail">
++                        <dl className="wk-facts">
++                          <div>
++                            <dt>FROM</dt>
++                            <dd>
++                              {item.name} ·{" "}
++                              <a
++                                href={`mailto:${item.email}?subject=${encodeURIComponent(
++                                  `Your submission to Curiously: ${item.title}`
++                                )}`}
++                              >
++                                {item.email}
++                              </a>
++                            </dd>
++                          </div>
++                          <div>
++                            <dt>CATEGORY</dt>
++                            <dd>{item.category_name || "Not specified"}</dd>
++                          </div>
++                          <div>
++                            <dt>CREDIT</dt>
++                            <dd>
++                              {item.credit_as === "anonymous"
++                                ? "Anonymous"
++                                : "With their name"}
++                            </dd>
++                          </div>
++                        </dl>
++
++                        {item.summary && (
++                          <p className="wk-summary">{item.summary}</p>
++                        )}
++
++                        {item.file_path && (
++                          <p>
++                            {pdfUrls[item.id] ? (
++                              <a
++                                className="wk-pdf"
++                                href={pdfUrls[item.id]}
++                                target="_blank"
++                                rel="noreferrer"
++                              >
++                                Open PDF: {item.file_name || "submission.pdf"} ↗
++                              </a>
++                            ) : (
++                              <span className="wk-meta">Preparing PDF link…</span>
++                            )}
++                          </p>
++                        )}
++
++                        {item.body && (
++                          <pre className="wk-body">{item.body}</pre>
++                        )}
++
++                        <label className="wk-notes-label" htmlFor={`notes-${item.id}`}>
++                          PRIVATE NOTES
++                        </label>
++                        <textarea
++                          id={`notes-${item.id}`}
++                          rows="3"
++                          className="wk-notes"
++                          value={notes[item.id] ?? item.admin_notes ?? ""}
++                          onChange={(e) =>
++                            setNotes((current) => ({
++                              ...current,
++                              [item.id]: e.target.value,
++                            }))
++                          }
++                        />
++
++                        <div className="wk-actions">
++                          <button type="button" disabled={busy} onClick={() => saveNotes(item)}>
++                            Save notes
++                          </button>
++
++                          {item.status !== "reviewing" && (
++                            <button type="button" disabled={busy} onClick={() => patch(item, { status: "reviewing" })}>
++                              Mark reviewing
++                            </button>
++                          )}
++
++                          {item.status !== "rejected" && (
++                            <button type="button" disabled={busy} onClick={() => patch(item, { status: "rejected" })}>
++                              Reject
++                            </button>
++                          )}
++
++                          {item.article_slug ? (
++                            <>
++                              <button
++                                type="button"
++                                className="wk-primary"
++                                onClick={() => navigate(`/admin/edit/${item.article_slug}`)}
++                              >
++                                Open draft article →
++                              </button>
++                              {item.status !== "published" && (
++                                <button type="button" disabled={busy} onClick={() => patch(item, { status: "published" })}>
++                                  Mark as published
++                                </button>
++                              )}
++                            </>
++                          ) : (
++                            <button
++                              type="button"
++                              className="wk-primary"
++                              disabled={busy}
++                              onClick={() => createDraft(item)}
++                            >
++                              {busy ? "Creating…" : "Accept + create draft article"}
++                            </button>
++                          )}
++
++                          <button type="button" className="wk-danger" disabled={busy} onClick={() => remove(item)}>
++                            Delete
++                          </button>
++                        </div>
++                      </div>
++                    )}
++                  </li>
++                );
++              })}
++            </ul>
++          )}
++        </>
++      )}
++    </section>
++  );
++}
+diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
+index 9ea3c07..a199208 100644
+--- a/src/components/Footer.jsx
++++ b/src/components/Footer.jsx
+@@ -14,6 +14,7 @@ export default function Footer() {
+       <div className="footer-links">
+         <Link to="/articles">MAGAZINE</Link>
+         <Link to="/about">ABOUT</Link>
++        <Link to="/submit">SUBMIT</Link>
+         <Link to="/contact">CONTACT</Link>
+ 
+         <a
+diff --git a/src/components/Navbar.jsx b/src/components/Navbar.jsx
+index 289922c..2859234 100644
+--- a/src/components/Navbar.jsx
++++ b/src/components/Navbar.jsx
+@@ -68,6 +68,18 @@ export default function Navbar() {
+           CONFESS
+         </Link>
+ 
++        {/* SUBMIT */}
++        <Link
++          className={
++            location.pathname === "/submit"
++              ? "active"
++              : ""
++          }
++          to="/submit"
++        >
++          SUBMIT
++        </Link>
++
+         {/* CONTACT */}
+         <Link
+           className={
+diff --git a/src/pages/Admin.jsx b/src/pages/Admin.jsx
+index 63bed3e..e232b4e 100644
+--- a/src/pages/Admin.jsx
++++ b/src/pages/Admin.jsx
+@@ -13,6 +13,7 @@ import {
+   Star,
+ } from "lucide-react";
+ import { supabase } from "../supabase";
++import AdminWorkSubmissions from "../components/AdminWorkSubmissions";
+ 
+ export default function Admin() {
+   const navigate = useNavigate();
+@@ -1637,6 +1638,8 @@ export default function Admin() {
+ 
+       {/* FOOTER */}
+ 
++      <AdminWorkSubmissions categories={categories} />
++
+       <section className="home-end">
+ 
+         <span>
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index bb7b403..0681021 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -338,6 +338,20 @@ export default function Home() {
+       </section>
+ 
+ 
++      {/* SUBMIT YOUR WORK */}
++      <section className="hx-submit">
++        <Lotus className="hx-submit-lotus" />
++        <div>
++          <span className="hx-script">got something to say?</span>
++          <h3>Publish your work with us</h3>
++          <p>Essays, art, research or a PDF. Our editors read everything.</p>
++        </div>
++        <Link to="/submit" className="hx-btn hx-btn-primary">
++          Submit your work →
++        </Link>
++      </section>
++
++
+       {/* RABBIT HOLES */}
+       <section className="hx-holes">
+         <h2>Pick a rabbit hole</h2>
+diff --git a/src/pages/SubmitWork.jsx b/src/pages/SubmitWork.jsx
+new file mode 100644
+index 0000000..2ee1f6a
+--- /dev/null
++++ b/src/pages/SubmitWork.jsx
+@@ -0,0 +1,350 @@
++import { useEffect, useState } from "react";
++import { Link } from "react-router-dom";
++import { supabase } from "../supabase";
++import { Sparkle, Lotus, Paisley } from "../components/Doodles";
++
++const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB (also enforced by the bucket)
++const MAX_BODY = 40000;
++
++function isPdf(file) {
++  return (
++    file.type === "application/pdf" ||
++    file.name.toLowerCase().endsWith(".pdf")
++  );
++}
++
++export default function SubmitWork() {
++  const [categories, setCategories] = useState([]);
++
++  const [name, setName] = useState("");
++  const [email, setEmail] = useState("");
++  const [title, setTitle] = useState("");
++  const [category, setCategory] = useState("");
++  const [summary, setSummary] = useState("");
++  const [body, setBody] = useState("");
++  const [creditAs, setCreditAs] = useState("name");
++  const [file, setFile] = useState(null);
++  const [consent, setConsent] = useState(false);
++  const [website, setWebsite] = useState(""); // honeypot, humans never see it
++
++  const [status, setStatus] = useState("");
++  const [sending, setSending] = useState(false);
++  const [done, setDone] = useState(false);
++
++  useEffect(() => {
++    document.title = "Submit your work · Curiously";
++
++    supabase
++      .from("categories")
++      .select("id, name")
++      .order("name", { ascending: true })
++      .then(({ data }) => setCategories(data || []));
++  }, []);
++
++  function onFileChange(event) {
++    const picked = event.target.files?.[0] || null;
++    setStatus("");
++
++    if (!picked) {
++      setFile(null);
++      return;
++    }
++
++    if (!isPdf(picked)) {
++      setStatus("PLEASE CHOOSE A PDF FILE.");
++      event.target.value = "";
++      setFile(null);
++      return;
++    }
++
++    if (picked.size > MAX_FILE_BYTES) {
++      setStatus("THAT PDF IS OVER 10 MB. PLEASE SEND A SMALLER ONE.");
++      event.target.value = "";
++      setFile(null);
++      return;
++    }
++
++    setFile(picked);
++  }
++
++  function reset() {
++    setName("");
++    setEmail("");
++    setTitle("");
++    setCategory("");
++    setSummary("");
++    setBody("");
++    setCreditAs("name");
++    setFile(null);
++    setConsent(false);
++    setStatus("");
++    setDone(false);
++  }
++
++  async function handleSubmit(event) {
++    event.preventDefault();
++
++    // Bots fill the hidden field. Pretend it worked, send nothing.
++    if (website) {
++      setDone(true);
++      return;
++    }
++
++    if (!name.trim() || !email.trim() || !title.trim()) {
++      setStatus("PLEASE FILL IN YOUR NAME, EMAIL AND A TITLE.");
++      return;
++    }
++
++    if (!body.trim() && !file) {
++      setStatus("PLEASE PASTE YOUR WORK OR ATTACH A PDF.");
++      return;
++    }
++
++    if (body.length > MAX_BODY) {
++      setStatus("YOUR TEXT IS TOO LONG. TRY A PDF INSTEAD.");
++      return;
++    }
++
++    if (!consent) {
++      setStatus("PLEASE TICK THE BOX TO CONFIRM THE WORK IS YOURS.");
++      return;
++    }
++
++    setSending(true);
++    setStatus("SENDING...");
++
++    let filePath = null;
++
++    if (file) {
++      const id =
++        typeof crypto !== "undefined" && crypto.randomUUID
++          ? crypto.randomUUID()
++          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
++
++      filePath = `${id}.pdf`;
++
++      const { error: uploadError } = await supabase.storage
++        .from("work-submissions")
++        .upload(filePath, file, {
++          contentType: "application/pdf",
++          upsert: false,
++        });
++
++      if (uploadError) {
++        console.error("Work upload error:", uploadError);
++        setSending(false);
++        setStatus("THE PDF COULD NOT BE UPLOADED. PLEASE TRY AGAIN.");
++        return;
++      }
++    }
++
++    const { error } = await supabase.from("work_submissions").insert({
++      name: name.trim(),
++      email: email.trim(),
++      title: title.trim(),
++      category_name: category || null,
++      summary: summary.trim() || null,
++      body: body.trim() || null,
++      credit_as: creditAs,
++      file_path: filePath,
++      file_name: file ? file.name.slice(0, 200) : null,
++    });
++
++    setSending(false);
++
++    if (error) {
++      console.error("Work submission error:", error);
++      setStatus("SOMETHING WENT WRONG. PLEASE TRY AGAIN.");
++      return;
++    }
++
++    setStatus("");
++    setDone(true);
++    window.scrollTo({ top: 0, behavior: "smooth" });
++  }
++
++  if (done) {
++    return (
++      <main className="sw-page">
++        <section className="sw-thanks">
++          <Lotus className="sw-thanks-lotus" />
++          <h1>Thank you!</h1>
++          <p>
++            Your work is in our inbox. We read everything, and we’ll
++            email you if we’d like to publish it.
++          </p>
++          <div className="sw-actions">
++            <button type="button" className="hx-btn hx-btn-ghost" onClick={reset}>
++              Send another
++            </button>
++            <Link to="/articles" className="hx-btn hx-btn-primary">
++              Read the magazine →
++            </Link>
++          </div>
++        </section>
++      </main>
++    );
++  }
++
++  return (
++    <main className="sw-page">
++      <Sparkle className="sw-spark" style={{ left: "8%", top: 110, width: 30 }} />
++      <Sparkle className="sw-spark" color="var(--cantaloupe)" style={{ right: "10%", top: 170, width: 22 }} />
++
++      <header className="sw-hero">
++        <span className="hx-pill">OPEN CALL · ALWAYS OPEN</span>
++        <h1>
++          Got something <em>worth publishing?</em>
++        </h1>
++        <p>
++          Essays, experiments, art, research, a weird little obsession.
++          Send it to us as text or a PDF and our editors will read it.
++        </p>
++      </header>
++
++      <form className="sw-form" onSubmit={handleSubmit} noValidate>
++        <Paisley className="sw-paisley" fill="var(--yellow)" />
++
++        {/* honeypot */}
++        <div className="hx-sr" aria-hidden="true">
++          <label htmlFor="sw-website">Leave this empty</label>
++          <input
++            id="sw-website"
++            tabIndex={-1}
++            autoComplete="off"
++            value={website}
++            onChange={(e) => setWebsite(e.target.value)}
++          />
++        </div>
++
++        <div className="sw-grid">
++          <div className="sw-field">
++            <label htmlFor="sw-name">YOUR NAME *</label>
++            <input
++              id="sw-name"
++              value={name}
++              onChange={(e) => setName(e.target.value)}
++              autoComplete="name"
++              maxLength={120}
++              required
++            />
++          </div>
++
++          <div className="sw-field">
++            <label htmlFor="sw-email">YOUR EMAIL *</label>
++            <input
++              id="sw-email"
++              type="email"
++              value={email}
++              onChange={(e) => setEmail(e.target.value)}
++              autoComplete="email"
++              maxLength={200}
++              required
++            />
++            <small>Private. Only used to reply about your work.</small>
++          </div>
++
++          <div className="sw-field sw-wide">
++            <label htmlFor="sw-title">TITLE OF YOUR WORK *</label>
++            <input
++              id="sw-title"
++              value={title}
++              onChange={(e) => setTitle(e.target.value)}
++              maxLength={200}
++              required
++            />
++          </div>
++
++          <div className="sw-field">
++            <label htmlFor="sw-category">CATEGORY</label>
++            <select
++              id="sw-category"
++              value={category}
++              onChange={(e) => setCategory(e.target.value)}
++            >
++              <option value="">Not sure / other</option>
++              {categories.map((item) => (
++                <option key={item.id} value={item.name}>
++                  {item.name}
++                </option>
++              ))}
++            </select>
++          </div>
++
++          <fieldset className="sw-field sw-credit">
++            <legend>HOW SHOULD WE CREDIT YOU?</legend>
++            <label>
++              <input
++                type="radio"
++                name="credit"
++                checked={creditAs === "name"}
++                onChange={() => setCreditAs("name")}
++              />
++              With my name
++            </label>
++            <label>
++              <input
++                type="radio"
++                name="credit"
++                checked={creditAs === "anonymous"}
++                onChange={() => setCreditAs("anonymous")}
++              />
++              Anonymously
++            </label>
++          </fieldset>
++
++          <div className="sw-field sw-wide">
++            <label htmlFor="sw-summary">ONE-LINE SUMMARY</label>
++            <input
++              id="sw-summary"
++              value={summary}
++              onChange={(e) => setSummary(e.target.value)}
++              maxLength={1000}
++              placeholder="What is it about?"
++            />
++          </div>
++
++          <div className="sw-field sw-wide">
++            <label htmlFor="sw-body">PASTE YOUR WORK</label>
++            <textarea
++              id="sw-body"
++              rows="9"
++              value={body}
++              onChange={(e) => setBody(e.target.value)}
++              placeholder="Paste your text here, or attach a PDF below. You can do both."
++            />
++          </div>
++
++          <div className="sw-field sw-wide">
++            <label htmlFor="sw-file">OR ATTACH A PDF (MAX 10 MB)</label>
++            <input
++              id="sw-file"
++              type="file"
++              accept="application/pdf,.pdf"
++              onChange={onFileChange}
++            />
++            {file && <small>Attached: {file.name}</small>}
++          </div>
++        </div>
++
++        <label className="sw-consent">
++          <input
++            type="checkbox"
++            checked={consent}
++            onChange={(e) => setConsent(e.target.checked)}
++          />
++          <span>
++            This work is mine, and I’m happy for Curiously to consider
++            publishing it. Nothing is published without hearing from us first.
++          </span>
++        </label>
++
++        {status && <p className="sw-status" role="status">{status}</p>}
++
++        <button type="submit" className="hx-btn hx-btn-primary sw-submit" disabled={sending}>
++          {sending ? "Sending…" : "Send it in ✦"}
++        </button>
++      </form>
++    </main>
++  );
++}
+diff --git a/src/styles/theme.css b/src/styles/theme.css
+index f876e47..5b14258 100644
+--- a/src/styles/theme.css
++++ b/src/styles/theme.css
+@@ -514,3 +514,116 @@ select:focus {
+   .hx-modal { padding: 28px 22px; }
+   .hx-modal h3 { font-size: 36px; }
+ }
++
++
++/* ==========================================================
++   SUBMIT YOUR WORK (public page) + ADMIN REVIEW PANEL
++   ========================================================== */
++
++.hx-submit {
++  max-width: 1130px; margin: 0 auto 80px; padding: 34px 40px;
++  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;
++  background: var(--yellow); border: 2px solid var(--rule); border-radius: 18px; box-shadow: 6px 6px 0 var(--rule);
++  position: relative; width: calc(100% - 10vw);
++}
++.hx-submit h3 { margin: 2px 0 6px; font: italic 700 34px / 1.05 "Playfair Display", Georgia, serif; }
++.hx-submit p { margin: 0; font-size: 16px; }
++.hx-submit .hx-script { color: var(--red); }
++.hx-submit-lotus { position: absolute; right: 250px; top: -34px; width: 90px; height: 63px; }
++
++.sw-page { position: relative; overflow: hidden; max-width: 900px; margin: 0 auto; padding: 56px 5vw 90px; color: var(--ink); }
++.sw-spark { position: absolute; pointer-events: none; }
++.sw-hero { text-align: center; margin-bottom: 40px; }
++.sw-hero h1 { margin: 20px 0 14px; font: italic 900 clamp(42px, 6vw, 64px) / 1 "Playfair Display", Georgia, serif; }
++.sw-hero h1 em { color: var(--red); }
++.sw-hero p { max-width: 560px; margin: 0 auto; font-size: 18px; line-height: 1.6; }
++
++.sw-form {
++  position: relative; padding: 40px;
++  background: var(--paper2); border: 2px solid var(--rule); border-radius: 18px; box-shadow: 8px 8px 0 var(--pink);
++}
++.sw-paisley { position: absolute; right: 24px; top: -30px; width: 76px; height: 76px; transform: rotate(25deg); }
++.sw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
++.sw-wide { grid-column: 1 / -1; }
++.sw-field { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
++.sw-field label, .sw-field legend { font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.12em; padding: 0; }
++.sw-field small { font-size: 13px; color: var(--muted); }
++.sw-field input[type="text"], .sw-field input:not([type]), .sw-field input[type="email"],
++.sw-field select, .sw-field textarea {
++  width: 100%; box-sizing: border-box; padding: 14px 16px;
++  border: 2px solid var(--rule); border-radius: 12px; background: var(--paper); color: var(--ink);
++  font: 400 16px "DM Sans", sans-serif;
++}
++.sw-field textarea { resize: vertical; line-height: 1.5; }
++.sw-field input[type="file"] { padding: 12px; border: 2px dashed var(--rule); border-radius: 12px; background: var(--paper); font: 400 14px "DM Sans", sans-serif; min-height: 48px; }
++.sw-credit label { display: flex; align-items: center; gap: 10px; font: 400 16px "DM Sans", sans-serif; letter-spacing: 0; min-height: 32px; }
++.sw-credit input { width: 18px; height: 18px; accent-color: var(--red); }
++.sw-consent { display: flex; gap: 12px; align-items: flex-start; margin: 26px 0 8px; font-size: 15px; line-height: 1.5; }
++.sw-consent input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--red); flex: none; }
++.sw-status { margin: 12px 0 0; font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.1em; color: var(--red); }
++.sw-submit { margin-top: 18px; }
++.sw-thanks { position: relative; text-align: center; padding: 70px 30px; background: var(--pink); border: 2px solid var(--rule); border-radius: 18px; box-shadow: 8px 8px 0 var(--rule); }
++.sw-thanks h1 { margin: 14px 0 10px; font: italic 900 56px / 1 "Playfair Display", Georgia, serif; }
++.sw-thanks p { max-width: 460px; margin: 0 auto 26px; font-size: 18px; line-height: 1.5; }
++.sw-thanks-lotus { width: 130px; height: 91px; }
++.sw-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
++
++/* admin panel */
++.wk-section { margin-top: 60px; padding-top: 10px; }
++.wk-heading h2 { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font: italic 700 40px "Playfair Display", Georgia, serif; }
++.wk-heading p { margin: 0 0 22px; font-size: 15px; }
++.wk-heading code { background: var(--yellow); padding: 1px 6px; border-radius: 6px; }
++.wk-badge { padding: 5px 12px; border-radius: 999px; background: var(--red); color: #fff8f5; font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.1em; font-style: normal; }
++.wk-error, .wk-notice { padding: 14px 18px; border: 2px solid var(--rule); border-radius: 12px; font: 500 14px "DM Sans", sans-serif; }
++.wk-error { background: var(--lav); }
++.wk-notice { background: var(--yellow); }
++.wk-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
++.wk-filter {
++  min-height: 40px; padding: 0 16px; border: 1.5px solid var(--rule); border-radius: 999px;
++  background: var(--paper2); color: var(--ink); font: 700 11px "DM Sans", sans-serif; letter-spacing: 0.12em; cursor: pointer;
++}
++.wk-filter.is-active { background: var(--pink); box-shadow: 3px 3px 0 var(--rule); }
++.wk-empty { padding: 40px 0; text-align: center; font: 500 12px "DM Sans", sans-serif; letter-spacing: 0.14em; }
++.wk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
++.wk-item { border: 2px solid var(--rule); border-radius: 16px; background: var(--paper2); box-shadow: 4px 4px 0 var(--rule); overflow: hidden; }
++.wk-row {
++  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; width: 100%;
++  padding: 18px 22px; text-align: left; background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit;
++}
++.wk-row strong { font: italic 700 22px "Playfair Display", Georgia, serif; }
++.wk-meta { grid-column: 2; font: 500 12px "DM Sans", sans-serif; letter-spacing: 0.08em; color: var(--muted); }
++.wk-status { padding: 6px 12px; border: 1.5px solid var(--rule); border-radius: 999px; font: 700 10px "DM Sans", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; background: var(--blue); }
++.wk-status-new { background: var(--pink); }
++.wk-status-reviewing { background: var(--yellow); }
++.wk-status-accepted { background: var(--sage); }
++.wk-status-published { background: var(--cantaloupe); }
++.wk-status-rejected { background: var(--lav); }
++.wk-detail { padding: 6px 22px 24px; border-top: 2px dashed var(--rule); }
++.wk-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 18px 0; }
++.wk-facts dt { font: 700 10px "DM Sans", sans-serif; letter-spacing: 0.14em; color: var(--muted); }
++.wk-facts dd { margin: 4px 0 0; font-size: 15px; }
++.wk-facts a, .wk-pdf { color: var(--red); font-weight: 700; }
++.wk-summary { font-style: italic; font-size: 17px; }
++.wk-body {
++  max-height: 340px; overflow: auto; margin: 12px 0 18px; padding: 16px;
++  white-space: pre-wrap; word-break: break-word; font: 400 15px / 1.6 "Libre Baskerville", Georgia, serif;
++  background: var(--paper); border: 2px solid var(--rule); border-radius: 12px;
++}
++.wk-notes-label { display: block; margin: 8px 0; font: 700 10px "DM Sans", sans-serif; letter-spacing: 0.14em; }
++.wk-notes { width: 100%; box-sizing: border-box; padding: 12px; border: 2px solid var(--rule); border-radius: 12px; background: var(--paper); font: 400 15px "DM Sans", sans-serif; }
++.wk-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
++.wk-actions button {
++  min-height: 44px; padding: 0 18px; border: 2px solid var(--rule); border-radius: 999px;
++  background: var(--paper2); color: var(--ink); font: 700 12px "DM Sans", sans-serif; letter-spacing: 0.08em; cursor: pointer;
++}
++.wk-actions button:disabled { opacity: 0.5; cursor: default; }
++.wk-actions .wk-primary { background: var(--red); color: #fff8f5; box-shadow: 3px 3px 0 var(--rule); }
++.wk-actions .wk-danger { background: var(--lav); margin-left: auto; }
++
++@media (max-width: 700px) {
++  .sw-grid { grid-template-columns: minmax(0, 1fr); }
++  .sw-form { padding: 28px 20px; }
++  .hx-submit { padding: 28px 24px; }
++  .hx-submit-lotus { right: 20px; }
++  .wk-actions .wk-danger { margin-left: 0; }
++}
+diff --git a/supabase/work_submissions.sql b/supabase/work_submissions.sql
+new file mode 100644
+index 0000000..266d5ff
+--- /dev/null
++++ b/supabase/work_submissions.sql
+@@ -0,0 +1,82 @@
++-- =====================================================================
++-- Curiously: "Submit your work" setup
++-- Run this ONCE in Supabase: SQL Editor -> New query -> paste -> Run.
++-- Safe to re-run.
++-- =====================================================================
++
++create extension if not exists pgcrypto;
++
++-- 1. Table ------------------------------------------------------------
++create table if not exists public.work_submissions (
++  id            uuid primary key default gen_random_uuid(),
++  created_at    timestamptz not null default now(),
++
++  name          text not null check (char_length(name)  between 1 and 120),
++  email         text not null check (char_length(email) between 3 and 200),
++  title         text not null check (char_length(title) between 1 and 200),
++  category_name text check (char_length(category_name) <= 100),
++  summary       text check (char_length(summary) <= 1000),
++  body          text check (char_length(body) <= 40000),
++  credit_as     text not null default 'name' check (credit_as in ('name', 'anonymous')),
++
++  file_path     text,   -- path inside the private "work-submissions" bucket
++  file_name     text,   -- original file name, for display
++
++  status        text not null default 'new'
++                check (status in ('new', 'reviewing', 'accepted', 'rejected', 'published')),
++  admin_notes   text,
++  article_slug  text,   -- set when you create a draft article from it
++
++  constraint work_has_content check (
++    coalesce(char_length(trim(body)), 0) > 0 or file_path is not null
++  )
++);
++
++alter table public.work_submissions enable row level security;
++
++drop policy if exists "Anyone can submit work" on public.work_submissions;
++create policy "Anyone can submit work"
++  on public.work_submissions for insert
++  to anon, authenticated
++  with check (status = 'new' and admin_notes is null and article_slug is null);
++
++drop policy if exists "Admin can read work" on public.work_submissions;
++create policy "Admin can read work"
++  on public.work_submissions for select
++  to authenticated using (true);
++
++drop policy if exists "Admin can update work" on public.work_submissions;
++create policy "Admin can update work"
++  on public.work_submissions for update
++  to authenticated using (true) with check (true);
++
++drop policy if exists "Admin can delete work" on public.work_submissions;
++create policy "Admin can delete work"
++  on public.work_submissions for delete
++  to authenticated using (true);
++
++-- 2. Private storage bucket for PDFs (10 MB, PDF only) ----------------
++insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
++values ('work-submissions', 'work-submissions', false, 10485760, array['application/pdf'])
++on conflict (id) do update
++  set public = false,
++      file_size_limit = 10485760,
++      allowed_mime_types = array['application/pdf'];
++
++drop policy if exists "Anyone can upload a submission PDF" on storage.objects;
++create policy "Anyone can upload a submission PDF"
++  on storage.objects for insert
++  to anon, authenticated
++  with check (bucket_id = 'work-submissions');
++
++drop policy if exists "Admin can read submission PDFs" on storage.objects;
++create policy "Admin can read submission PDFs"
++  on storage.objects for select
++  to authenticated
++  using (bucket_id = 'work-submissions');
++
++drop policy if exists "Admin can delete submission PDFs" on storage.objects;
++create policy "Admin can delete submission PDFs"
++  on storage.objects for delete
++  to authenticated
++  using (bucket_id = 'work-submissions');
