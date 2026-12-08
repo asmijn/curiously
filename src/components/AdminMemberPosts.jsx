@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 
+// Flip to true once Resend + a verified domain are set up (see api/send-newsletter.js).
+const EMAIL_ENABLED = false;
+
 const EMPTY = { id: "", title: "", kind: "update", body: "" };
 const formatDate = (v) => (v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
@@ -121,7 +124,7 @@ export default function AdminMemberPosts() {
     <section className="admin-section wk-section mp-section" id="member-posts">
       <div className="wk-heading">
         <h2>Members &amp; newsletters</h2>
-        <p>Write updates, messages and newsletters for subscribers. <strong>{counts.members}</strong> member{counts.members === 1 ? "" : "s"} subscribed · <strong>{counts.list}</strong> on the homepage email list.</p>
+        <p>Write updates, messages and newsletters. Published posts appear in the members area for subscribers. <strong>{counts.members}</strong> member{counts.members === 1 ? "" : "s"} subscribed · <strong>{counts.list}</strong> on the homepage email list.</p>
       </div>
 
       {error && <p className="wk-error">{error}</p>}
@@ -150,7 +153,7 @@ export default function AdminMemberPosts() {
           <div className="wk-actions">
             <button type="button" disabled={busy === "save"} onClick={() => save(false)}>{form.id ? "Save changes" : "Save draft"}</button>
             <button type="button" disabled={busy === "save"} onClick={() => save(true)}>Publish to members</button>
-            <button type="button" className="wk-primary" disabled={busy === "save"} onClick={publishAndEmail}>Publish + email subscribers</button>
+            {EMAIL_ENABLED && <button type="button" className="wk-primary" disabled={busy === "save"} onClick={publishAndEmail}>Publish + email subscribers</button>}
             {form.id && <button type="button" onClick={() => setForm(EMPTY)}>Cancel editing</button>}
           </div>
         </div>
@@ -166,13 +169,13 @@ export default function AdminMemberPosts() {
                     <strong className="mp-title">{post.title}</strong>
                     <span className="wk-meta mp-meta">
                       {formatDate(post.published_at || post.created_at)}
-                      {post.emailed_at ? ` · emailed to ${post.email_count ?? "?"} on ${formatDate(post.emailed_at)}` : " · not emailed"}
+                      {EMAIL_ENABLED ? (post.emailed_at ? ` · emailed to ${post.email_count ?? "?"} on ${formatDate(post.emailed_at)}` : " · not emailed") : ""}
                     </span>
                   </div>
                   <div className="wk-actions">
                     <button type="button" disabled={busy === post.id} onClick={() => setForm({ id: post.id, title: post.title, kind: post.kind, body: post.body })}>Edit</button>
                     <button type="button" disabled={busy === post.id} onClick={() => togglePublished(post)}>{post.published ? "Unpublish" : "Publish"}</button>
-                    {post.published && <button type="button" className="wk-primary" disabled={busy === post.id} onClick={() => emailPost(post)}>{post.emailed_at ? "Email again" : "Email subscribers"}</button>}
+                    {EMAIL_ENABLED && post.published && <button type="button" className="wk-primary" disabled={busy === post.id} onClick={() => emailPost(post)}>{post.emailed_at ? "Email again" : "Email subscribers"}</button>}
                     <button type="button" className="wk-danger" disabled={busy === post.id} onClick={() => remove(post)}>Delete</button>
                   </div>
                 </div>
