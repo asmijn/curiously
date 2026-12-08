@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import SubmitWork from "./pages/SubmitWork";
 import Ticker from "./components/Ticker";
 import NewIssueToast from "./components/NewIssueToast";
 import { AskProvider } from "./components/AskPopup";
@@ -58,6 +59,11 @@ export default function App() {
         <Route
           path="/ask"
           element={<AskCuriously />}
+        />
+
+        <Route
+          path="/submit"
+          element={<SubmitWork />}
         />
 
         <Route

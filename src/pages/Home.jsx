@@ -338,6 +338,20 @@ export default function Home() {
       </section>
 
 
+      {/* SUBMIT YOUR WORK */}
+      <section className="hx-submit">
+        <Lotus className="hx-submit-lotus" />
+        <div>
+          <span className="hx-script">got something to say?</span>
+          <h3>Publish your work with us</h3>
+          <p>Essays, art, research or a PDF. Our editors read everything.</p>
+        </div>
+        <Link to="/submit" className="hx-btn hx-btn-primary">
+          Submit your work →
+        </Link>
+      </section>
+
+
       {/* RABBIT HOLES */}
       <section className="hx-holes">
         <h2>Pick a rabbit hole</h2>
