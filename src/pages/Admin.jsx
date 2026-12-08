@@ -13,6 +13,7 @@ import {
   Star,
 } from "lucide-react";
 import { supabase } from "../supabase";
+import AdminWorkSubmissions from "../components/AdminWorkSubmissions";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -1636,6 +1637,8 @@ export default function Admin() {
 
 
       {/* FOOTER */}
+
+      <AdminWorkSubmissions categories={categories} />
 
       <section className="home-end">
 

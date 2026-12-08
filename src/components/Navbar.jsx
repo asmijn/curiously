@@ -68,6 +68,18 @@ export default function Navbar() {
           CONFESS
         </Link>
 
+        {/* SUBMIT */}
+        <Link
+          className={
+            location.pathname === "/submit"
+              ? "active"
+              : ""
+          }
+          to="/submit"
+        >
+          SUBMIT
+        </Link>
+
         {/* CONTACT */}
         <Link
           className={
