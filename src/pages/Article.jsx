@@ -72,11 +72,42 @@ function sanitizeArticleHtml(html) {
     "MARK",
     "SPAN",
     "FONT",
+    "FIGURE",
+    "FIGCAPTION",
+    "IMG",
+    "BLOCKQUOTE",
+    "H3",
+    "H4",
+    "UL",
+    "OL",
+    "LI",
+    "HR",
+    "DIV",
   ]);
 
-  const allowedClasses = new Set([
-    "writer-text-circle",
+  const figureSizes = new Set([
+    "small",
+    "center",
+    "wide",
+    "full",
+    "left",
+    "right",
   ]);
+
+  const ornamentKinds = new Set([
+    "lotus",
+    "sparkle",
+    "paisley",
+    "dots",
+  ]);
+
+  const safeImageUrl = (value) => {
+    const url = String(value || "").trim();
+
+    return /^https:\/\/[^\s"'<>]+$/i.test(url)
+      ? url
+      : "";
+  };
 
   const safeColor = (value) => {
     if (!value) return "";
@@ -109,7 +140,14 @@ function sanitizeArticleHtml(html) {
      * If the editor somehow produced an unsupported tag,
      * keep its text/content rather than displaying the tag.
      */
-    if (!allowedTags.has(tag)) {
+    const isOrnament =
+      tag === "DIV" &&
+      node.classList?.contains("writer-ornament");
+
+    if (
+      !allowedTags.has(tag) ||
+      (tag === "DIV" && !isOrnament)
+    ) {
       const fragment = document.createDocumentFragment();
 
       Array.from(node.childNodes).forEach((child) => {
@@ -159,6 +197,50 @@ function sanitizeArticleHtml(html) {
         "writer-text-circle";
     }
 
+    if (tag === "IMG") {
+      const src = safeImageUrl(
+        node.getAttribute("src")
+      );
+
+      if (!src) return null;
+
+      clean.setAttribute("src", src);
+      clean.setAttribute(
+        "alt",
+        node.getAttribute("alt") || ""
+      );
+      clean.setAttribute("loading", "lazy");
+
+      return clean;
+    }
+
+    if (tag === "FIGURE") {
+      clean.className = "writer-figure";
+
+      const size = node.getAttribute("data-size");
+
+      clean.setAttribute(
+        "data-size",
+        figureSizes.has(size) ? size : "wide"
+      );
+    }
+
+    if (tag === "BLOCKQUOTE") {
+      clean.className = "writer-pullquote";
+    }
+
+    if (isOrnament) {
+      const kind = node.getAttribute("data-kind");
+
+      clean.className = "writer-ornament";
+      clean.setAttribute(
+        "data-kind",
+        ornamentKinds.has(kind) ? kind : "sparkle"
+      );
+
+      return clean;
+    }
+
     /*
      * Preserve child content.
      */
@@ -204,7 +286,7 @@ function renderArticleBody(body) {
    * Rich-text content from the Admin editor contains HTML.
    */
   if (
-    /<\s*(p|br|strong|b|u|em|i|mark|span|font)\b/i.test(
+    /<\s*(p|br|strong|b|u|em|i|mark|span|font|figure|img|blockquote|h3|h4|ul|ol|div|hr)\b/i.test(
       value
     )
   ) {

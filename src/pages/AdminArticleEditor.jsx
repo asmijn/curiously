@@ -14,6 +14,12 @@ import {
 import { supabase } from "../supabase";
 import { getAdminAuth } from "../auth/adminCheck";
 
+function makeInlinePath(extension) {
+  return `covers/inline-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2)}.${extension}`;
+}
+
 const emptySection = {
   heading: "",
   body: "",
@@ -1184,6 +1190,233 @@ export default function AdminArticleEditor() {
         err
       );
     }
+  }
+
+  // =========================================================
+  // INSERT IMAGES / GRAPHICS ANYWHERE IN THE BODY
+  // =========================================================
+
+  const imageInputRef = useRef(null);
+  const imageTargetRef = useRef(0);
+  const selectedFigureRef = useRef(null);
+
+  const [figureBar, setFigureBar] =
+    useState(null);
+
+  const [insertingImage, setInsertingImage] =
+    useState(false);
+
+  function syncEditor(index) {
+    const html = getEditorHtml(index);
+
+    updateEditorSection(index, html);
+    recordEditorHistory(index, html);
+  }
+
+  function insertHtmlAtCursor(index, html) {
+    const editor = editorRefs.current[index];
+
+    if (!editor) return;
+
+    editor.focus();
+
+    if (!restoreEditorSelection(index)) {
+      const range = document.createRange();
+
+      range.selectNodeContents(editor);
+      range.collapse(false);
+
+      const selection = window.getSelection();
+
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    document.execCommand(
+      "insertHTML",
+      false,
+      html
+    );
+
+    saveEditorSelection(index);
+    syncEditor(index);
+  }
+
+  function chooseImageFor(index) {
+    saveEditorSelection(index);
+    imageTargetRef.current = index;
+    imageInputRef.current?.click();
+  }
+
+  async function handleInlineImage(event) {
+    const file = event.target.files?.[0];
+
+    event.target.value = "";
+
+    if (!file) return;
+
+    const index = imageTargetRef.current;
+
+    if (
+      ![
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+      ].includes(file.type)
+    ) {
+      setError(
+        "Please choose a JPG, PNG, WEBP, or GIF image."
+      );
+
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Image must be smaller than 10MB.");
+
+      return;
+    }
+
+    setInsertingImage(true);
+
+    try {
+      const extension =
+        file.name
+          .split(".")
+          .pop()
+          ?.toLowerCase()
+          .replace(/[^a-z0-9]/g, "") || "jpg";
+
+      const filePath = makeInlinePath(extension);
+
+      const { error: uploadError } =
+        await supabase.storage
+          .from("article-covers")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type,
+          });
+
+      if (uploadError) {
+        setError(
+          uploadError.message ||
+            "Could not upload the image."
+        );
+
+        return;
+      }
+
+      const { data } = supabase.storage
+        .from("article-covers")
+        .getPublicUrl(filePath);
+
+      if (!data?.publicUrl) {
+        setError(
+          "The image uploaded, but we couldn't get its link."
+        );
+
+        return;
+      }
+
+      insertHtmlAtCursor(
+        index,
+        `<figure class="writer-figure" data-size="wide" contenteditable="false"><img src="${escapeHtml(
+          data.publicUrl
+        )}" alt="" /><figcaption contenteditable="true"></figcaption></figure><p><br></p>`
+      );
+    } catch (err) {
+      console.error(err);
+      setError("Could not add the image.");
+    } finally {
+      setInsertingImage(false);
+    }
+  }
+
+  function insertOrnament(index, kind) {
+    insertHtmlAtCursor(
+      index,
+      `<div class="writer-ornament" data-kind="${kind}" contenteditable="false"></div><p><br></p>`
+    );
+  }
+
+  function insertPullQuote(index) {
+    insertHtmlAtCursor(
+      index,
+      `<blockquote class="writer-pullquote"><p>Type a standout line here</p></blockquote><p><br></p>`
+    );
+  }
+
+  function selectFigure(index, event) {
+    const figure = event.target.closest?.(
+      "figure.writer-figure"
+    );
+
+    if (selectedFigureRef.current) {
+      selectedFigureRef.current.classList.remove(
+        "is-selected"
+      );
+    }
+
+    if (!figure || event.target.closest("figcaption")) {
+      selectedFigureRef.current = null;
+      setFigureBar(null);
+
+      return;
+    }
+
+    figure.classList.add("is-selected");
+    selectedFigureRef.current = figure;
+
+    setFigureBar({
+      index,
+      size:
+        figure.getAttribute("data-size") ||
+        "wide",
+      alt:
+        figure
+          .querySelector("img")
+          ?.getAttribute("alt") || "",
+    });
+  }
+
+  function withFigure(index, change) {
+    const figure = selectedFigureRef.current;
+
+    if (!figure) return;
+
+    figure.classList.remove("is-selected");
+    change(figure);
+    syncEditor(index);
+    figure.classList.add("is-selected");
+  }
+
+  function setFigureSize(index, size) {
+    withFigure(index, (figure) =>
+      figure.setAttribute("data-size", size)
+    );
+
+    setFigureBar((bar) => bar && { ...bar, size });
+  }
+
+  function setFigureAlt(index, alt) {
+    withFigure(index, (figure) =>
+      figure.querySelector("img")?.setAttribute("alt", alt)
+    );
+
+    setFigureBar((bar) => bar && { ...bar, alt });
+  }
+
+  function removeFigure(index) {
+    const figure = selectedFigureRef.current;
+
+    if (!figure) return;
+
+    figure.remove();
+    selectedFigureRef.current = null;
+    setFigureBar(null);
+    syncEditor(index);
   }
 
   function handleEditorKeyDown(
@@ -2842,6 +3075,14 @@ export default function AdminArticleEditor() {
 
             </div>
 
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              hidden
+              onChange={handleInlineImage}
+            />
+
             <div className="writer-sections">
 
               {form.sections.map(
@@ -3096,6 +3337,35 @@ export default function AdminArticleEditor() {
 
                           <div className="writer-format-divider" />
 
+                          <div className="writer-format-group writer-insert-group">
+                            {[
+                              ["Image", "🖼", () => chooseImageFor(index)],
+                              ["Pull quote", "❝", () => insertPullQuote(index)],
+                              ["Subheading", "H", () => runEditorCommand(index, "formatBlock", "h3")],
+                              ["Lotus divider", "❀", () => insertOrnament(index, "lotus")],
+                              ["Sparkle divider", "✦", () => insertOrnament(index, "sparkle")],
+                              ["Paisley divider", "❁", () => insertOrnament(index, "paisley")],
+                            ].map(([label, icon, action]) => (
+                              <button
+                                key={label}
+                                type="button"
+                                className="writer-format-button"
+                                onMouseDown={(event) => {
+                                  event.preventDefault();
+                                  saveEditorSelection(index);
+                                }}
+                                onClick={action}
+                                title={`Insert: ${label}`}
+                                aria-label={`Insert ${label}`}
+                                disabled={insertingImage}
+                              >
+                                {icon}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="writer-format-divider" />
+
                           {/* COLORS */}
 
                           <div className="writer-format-colors">
@@ -3236,6 +3506,9 @@ export default function AdminArticleEditor() {
                                 .innerHTML
                             );
                           }}
+                          onClick={(event) =>
+                            selectFigure(index, event)
+                          }
                           onMouseUp={() =>
                             saveEditorSelection(
                               index
@@ -3260,8 +3533,44 @@ export default function AdminArticleEditor() {
                           role="textbox"
                         />
 
+                        {figureBar?.index === index && (
+                          <div className="writer-figure-bar">
+                            <span>IMAGE</span>
+                            {[
+                              ["small", "Small"],
+                              ["center", "Centered"],
+                              ["wide", "Wide"],
+                              ["full", "Full width"],
+                              ["left", "Float left"],
+                              ["right", "Float right"],
+                            ].map(([size, label]) => (
+                              <button
+                                key={size}
+                                type="button"
+                                className={figureBar.size === size ? "active" : ""}
+                                onClick={() => setFigureSize(index, size)}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                            <input
+                              value={figureBar.alt}
+                              onChange={(event) => setFigureAlt(index, event.target.value)}
+                              placeholder="Describe the image (for screen readers)"
+                              aria-label="Image description"
+                            />
+                            <button
+                              type="button"
+                              className="danger"
+                              onClick={() => removeFigure(index)}
+                            >
+                              Remove image
+                            </button>
+                          </div>
+                        )}
+
                         <div className="writer-format-help">
-                          SELECT TEXT → BOLD / UNDERLINE / CIRCLE / HIGHLIGHT / COLOR
+                          SELECT TEXT → BOLD / UNDERLINE / CIRCLE / HIGHLIGHT / COLOR · PUT THE CURSOR WHERE YOU WANT AN IMAGE, THEN TAP 🖼 · CLICK AN IMAGE TO RESIZE IT
                         </div>
 
                       </div>
