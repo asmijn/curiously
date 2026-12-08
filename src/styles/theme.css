@@ -706,3 +706,18 @@ select:focus {
 .lb-hero .lb-hero-actions { order: 1; }
 .lb-hero h1, .lb-hero .mb-sub { order: 2; }
 .lb-member-lotus { top: -34px; right: 40%; }
+
+/* Navbar: logo | issue label | links. Links get the room they need; the
+   "VOL. 01 / 2026" label steps aside on narrower screens instead of colliding. */
+@media (min-width: 641px) {
+  .navbar { grid-template-columns: auto 1fr auto; column-gap: 28px; }
+  .navbar .nav-issue { justify-self: center; white-space: nowrap; }
+  .navbar nav { gap: 22px; flex-wrap: nowrap; }
+  .navbar nav a { white-space: nowrap; }
+}
+@media (min-width: 641px) and (max-width: 1450px) {
+  .navbar .nav-issue { display: none; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .navbar nav { gap: 14px; }
+}
