@@ -44,6 +44,14 @@ export default function Navbar() {
           MAGAZINE
         </Link>
 
+        {/* THE CURIOUS NOTE */}
+        <Link
+          className={location.pathname === "/the-note" ? "active" : ""}
+          to="/the-note"
+        >
+          THE NOTE
+        </Link>
+
         {/* ABOUT */}
         <Link
           className={

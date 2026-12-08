@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Mail } from "lucide-react";
 import SecretClue from "../components/SecretClue";
 import { supabase } from "../supabase";
+import "../styles/curious-note.css";
 
 export default function Home() {
   const [articles, setArticles] = useState([]);
@@ -268,6 +269,19 @@ export default function Home() {
 
       </section>
 
+
+      {/* THE CURIOUS NOTE */}
+      <section className="home-curious-note">
+        <div className="home-curious-note-top">
+          <span>FROM THE EDITOR'S DESK</span>
+          <span>✳ VOL. 01</span>
+        </div>
+        <h2>THE <em>CURIOUS</em> NOTE.</h2>
+        <p>Little updates from behind the stories. What we're working on, what we're wondering about, and what we're excited to share next.</p>
+        <Link to="/the-note" className="home-curious-note-link">
+          READ THE NOTEBOOK <ArrowRight size={14} />
+        </Link>
+      </section>
 
       {/* FEATURED STORY */}
 
