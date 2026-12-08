@@ -16,7 +16,13 @@ export async function rest(path, { method = "GET", body } = {}) {
   const { url, service } = env();
   const response = await fetch(`${url}/rest/v1/${path}`, {
     method,
-    headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
+    // New-style secret keys (sb_secret_...) are not JWTs: send them as apikey only.
+    // Legacy service_role keys are JWTs and also go in Authorization.
+    headers: {
+      apikey: service,
+      ...(String(service).startsWith("sb_") ? {} : { Authorization: `Bearer ${service}` }),
+      "Content-Type": "application/json",
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await response.text();
