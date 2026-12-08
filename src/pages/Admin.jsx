@@ -509,6 +509,14 @@ export default function Admin() {
             </span>
           </button>
 
+          <button
+            className="admin-new-article"
+            onClick={() => navigate("/admin/notes")}
+          >
+            <Mail size={18} />
+            <span>WRITE THE CURIOUS NOTE</span>
+          </button>
+
         </div>
 
       </header>
