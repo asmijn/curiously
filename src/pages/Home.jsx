@@ -1,788 +1,192 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Mail, Sparkles } from "lucide-react";
 import SecretClue from "../components/SecretClue";
 import { supabase } from "../supabase";
-import "../styles/curious-note.css";
+
+const categories = ["FASHION", "MUSIC", "ART", "MEDIA", "POLITICS", "STEM"];
+const palette = ["#e9bd59", "#b9d2d8", "#e58c75", "#c8b8d8", "#aab17a", "#e9a9b8"];
 
 export default function Home() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // EMAIL SUBSCRIPTION
   const [email, setEmail] = useState("");
-  const [subscribeStatus, setSubscribeStatus] =
-    useState("");
+  const [subscribeStatus, setSubscribeStatus] = useState("");
 
   useEffect(() => {
     async function loadArticles() {
       const { data, error } = await supabase
         .from("articles")
-        .select(`
-          *,
-          categories (
-            name
-          )
-        `)
+        .select("*, categories(name)")
         .eq("published", true)
         .eq("secret", false)
-        .order("created_at", {
-          ascending: false,
-        })
+        .order("created_at", { ascending: false })
         .limit(20);
-
       if (error) {
-        console.error(
-          "Homepage articles error:",
-          error
-        );
-
+        console.error("Homepage articles error:", error);
         setArticles([]);
       } else {
-        setArticles(
-          (data || []).map((article) => ({
-            ...article,
-
-            category:
-              article.categories?.name ||
-              "UNCATEGORIZED",
-
-            readTime:
-              article.read_time || "",
-
-            coverImage:
-              article.cover_image || "",
-
-            sections:
-              article.sections || [],
-          }))
-        );
+        setArticles((data || []).map((article) => ({
+          ...article,
+          category: article.categories?.name || "UNCATEGORIZED",
+          readTime: article.read_time || "",
+          coverImage: article.cover_image || "",
+        })));
       }
-
       setLoading(false);
     }
-
     loadArticles();
   }, []);
 
   async function handleSubscribe(event) {
     event.preventDefault();
-
-    const normalizedEmail =
-      email.trim().toLowerCase();
-
-    if (!normalizedEmail) {
-      setSubscribeStatus(
-        "PLEASE ENTER YOUR EMAIL."
-      );
-
-      return;
-    }
-
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) return setSubscribeStatus("PLEASE ENTER YOUR EMAIL.");
     setSubscribeStatus("SUBSCRIBING...");
-
-    const { error } = await supabase
-      .from("subscribers")
-      .insert({
-        email: normalizedEmail,
-      });
-
+    const { error } = await supabase.from("subscribers").insert({ email: normalizedEmail });
     if (error) {
-      console.error(
-        "Subscription error:",
-        error
-      );
-
-      if (error.code === "23505") {
-        setSubscribeStatus(
-          "YOU'RE ALREADY ON THE LIST ✦"
-        );
-      } else {
-        setSubscribeStatus(
-          "SOMETHING WENT WRONG. PLEASE TRY AGAIN."
-        );
-      }
-
+      setSubscribeStatus(error.code === "23505" ? "YOU'RE ALREADY ON THE LIST ✦" : "SOMETHING WENT WRONG. PLEASE TRY AGAIN.");
       return;
     }
-
     setEmail("");
-
-    setSubscribeStatus(
-      "YOU'RE ON THE LIST ✦"
-    );
+    setSubscribeStatus("YOU'RE ON THE LIST ✦");
   }
 
-  /*
-   * FEATURED STORIES
-   *
-   * These are controlled from the Admin dashboard.
-   * Multiple articles can be featured.
-   */
-
-  const featuredArticles = articles.filter(
-    (article) => article.featured
-  );
-
-  /*
-   * If nothing has been manually featured yet,
-   * use the newest article as the fallback feature.
-   */
-
-  const featured =
-    featuredArticles.length > 0
-      ? featuredArticles[0]
-      : articles[0];
-
-  /*
-   * Stories that should appear in Latest Stories.
-   *
-   * Remove all featured stories so they don't
-   * immediately repeat underneath the feature.
-   */
-
-  const featuredIds = new Set(
-    featuredArticles.map(
-      (article) => article.id
-    )
-  );
-
-  const latest = articles
-    .filter(
-      (article) =>
-        !featuredIds.has(article.id)
-    )
-    .slice(0, 6);
+  const featuredArticles = articles.filter((article) => article.featured);
+  const featured = featuredArticles[0] || articles[0];
+  const latest = articles.filter((article) => article.id !== featured?.id).slice(0, 5);
 
   return (
-    <main className="home-page">
-
-      {/* HERO / MAGAZINE COVER */}
-
-      <section className="home-cover">
-
-        <div className="home-cover-top">
-
-          <span>
-            VOL. 01 / 2026
-          </span>
-
-          <span>
-            QUESTIONS, EXPERIMENTS &
-            <br />
-            TINY OBSESSIONS
-          </span>
-
-          <span>
-            NO. 001
-          </span>
-
+    <main className="home-page collage-home">
+      <section className="collage-masthead">
+        <div className="collage-masthead-meta">
+          <span>INDEPENDENTLY CURIOUS / VOL. 01</span>
+          <span>ISSUE 001 · 2026</span>
+          <span>MADE FOR THE QUESTION-ASKERS</span>
         </div>
-
-        <div className="home-cover-title">
-
-          <span className="cover-small-word">
-            THE
-          </span>
-
-          <h1>
-            CURIOUSLY
-          </h1>
-
-          <span className="cover-heart">
-  <SecretClue
-    to="/article/secret-001"
-    symbol="♡"
-    label="You found something curious."
-  />
-</span>
-
+        <div className="collage-masthead-title">
+          <span className="masthead-side-note">A MAGAZINE FOR<br />THE CURIOUS</span>
+          <h1>CURIOUSLY<span className="masthead-period">.</span></h1>
+          <span className="masthead-sticker">STAY<br />CURIOUS ✳</span>
         </div>
-
-        <div className="home-cover-bottom">
-
-          <span>
-            A DIGITAL MAGAZINE
-            <br />
-            ABOUT THE THINGS
-            <br />
-            HIDING IN PLAIN SIGHT.
-          </span>
-
-          <span className="cover-question">
-            ?
-          </span>
-
-          <span className="cover-date">
-            SEPTEMBER
-            <br />
-            2026
-          </span>
-
+        <div className="collage-masthead-bottom">
+          <p>Questions, experiments, internet rabbit holes<br />& the little things hiding in plain sight.</p>
+          <Link to="/articles">STEP INSIDE <ArrowUpRight size={15} /></Link>
         </div>
-
       </section>
 
-
-      {/* INTRO */}
-
-      <section className="home-intro">
-
-        <div className="section-kicker">
-          WELCOME TO CURIOUSLY
+      <section className="collage-opening">
+        <div className="opening-copy">
+          <span className="eyebrow">A NOTE ON CURIOSITY / 001</span>
+          <h2>The world is full<br />of <em>side quests.</em></h2>
+          <p>We follow the questions that refuse to leave us alone. From culture and creativity to strange data and tiny obsessions, consider this your invitation to look a little closer.</p>
+          <Link className="underlined-link" to="/about">GET TO KNOW US <ArrowRight size={14} /></Link>
         </div>
-
-        <div className="home-intro-grid">
-
-          <h2>
-            FOR PEOPLE WHO
-            <br />
-            <em>
-              CAN'T LEAVE A QUESTION
-            </em>
-            <br />
-            ALONE.
-          </h2>
-
-          <div>
-
-            <p>
-              CURIOUSLY is a digital magazine
-              about the things hiding in plain
-              sight — from internet rabbit holes
-              to strange data, fashion cycles,
-              music, culture, and the questions
-              that keep us thinking.
-            </p>
-
-            <Link
-              to="/articles"
-              className="text-arrow"
-            >
-              EXPLORE THE MAGAZINE
-              <ArrowRight size={14} />
-            </Link>
-
-          </div>
-
+        <div className="opening-collage" aria-label="A collage of curiosities">
+          <div className="collage-photo collage-photo-one"><span>FIG. 01 / LOOK CLOSER</span><div className="photo-art photo-art-flower">✿</div></div>
+          <div className="collage-photo collage-photo-two"><span>COLLECT MOMENTS</span><div className="photo-art photo-art-sun">✳</div></div>
+          <div className="collage-paper-note">things<br /><em>worth</em><br />wondering.</div>
+          <div className="collage-tape">A LITTLE DETOUR ↗</div>
         </div>
-
       </section>
 
-
-      {/* THE CURIOUS NOTE */}
-      <section className="home-curious-note">
-        <div className="home-curious-note-top">
-          <span>FROM THE EDITOR'S DESK</span>
-          <span>✳ VOL. 01</span>
+      <section className="collage-feature-section">
+        <div className="section-heading-collage">
+          <div><span className="eyebrow">01 / CURRENT OBSESSION</span><h2>Down the <em>rabbit hole.</em></h2></div>
+          <span className="heading-aside">THE STORY WE CAN'T<br />STOP THINKING ABOUT</span>
         </div>
-        <h2>THE <em>CURIOUS</em> NOTE.</h2>
-        <p>Little updates from behind the stories. What we're working on, what we're wondering about, and what we're excited to share next.</p>
-        <Link to="/the-note" className="home-curious-note-link">
-          READ THE NOTEBOOK <ArrowRight size={14} />
-        </Link>
-      </section>
-
-      {/* FEATURED STORY */}
-
-      {!loading && featured && (
-        <section className="home-featured">
-
-          <div className="home-section-header">
-
-            <div>
-
-              <span className="section-kicker">
-                THE FEATURE
-              </span>
-
-              <span className="section-number">
-                01 / 01
-              </span>
-
+        {!loading && featured && (
+          <Link to={`/article/${featured.slug}`} className="feature-collage-card">
+            <div className="feature-collage-image">
+              {featured.coverImage ? <img src={featured.coverImage} alt={featured.title} /> : <div className="feature-image-placeholder">✳<span>{featured.category}</span></div>}
+              <span className="image-caption">THE BIG QUESTION / FIG. 01</span>
             </div>
-
-            <span>
-              CURRENT RABBIT HOLE
-            </span>
-
-          </div>
-
-
-          {/* MAIN FEATURE */}
-
-          <Link
-            to={`/article/${featured.slug}`}
-            className={`home-featured-card home-featured-${
-              featured.color || "pink"
-            }`}
-          >
-
-            <div className="home-featured-image">
-
-              {featured.coverImage ? (
-
-                <img
-                  src={featured.coverImage}
-                  alt={featured.title}
-                />
-
-              ) : (
-
-                <div className="home-featured-placeholder">
-                  {featured.category}
-                </div>
-
-              )}
-
-              <span className="home-featured-figure">
-                FIG. 01
-              </span>
-
-              <span className="home-featured-sticker">
-                READ ME →
-              </span>
-
+            <div className="feature-collage-copy">
+              <span className="eyebrow">{featured.category} · {featured.format || "FEATURE"}</span>
+              <h3>{featured.title}</h3>
+              <p>{featured.subtitle}</p>
+              <div className="feature-read-link">FOLLOW THE THREAD <ArrowUpRight size={17} /></div>
+              <span className="feature-number">01</span>
             </div>
-
-
-            <div className="home-featured-copy">
-
-              <div className="home-featured-meta">
-
-                <span>
-                  {featured.category}
-                </span>
-
-                <span>
-                  ✦
-                </span>
-
-                <span>
-                  {featured.format ||
-                    "FEATURE"}
-                </span>
-
-              </div>
-
-              <h2>
-                {featured.title}
-              </h2>
-
-              <p>
-                {featured.subtitle}
-              </p>
-
-              <div className="home-featured-footer">
-
-                <span>
-                  {featured.readTime}
-                </span>
-
-                <span>
-                  READ STORY →
-                </span>
-
-              </div>
-
-            </div>
-
           </Link>
-
-
-          {/* ADDITIONAL FEATURED STORIES */}
-
-          {featuredArticles.length > 1 && (
-
-            <div className="home-featured-secondary">
-
-              {featuredArticles
-                .slice(1)
-                .map(
-                  (article, index) => (
-
-                    <Link
-                      key={article.id}
-                      to={`/article/${article.slug}`}
-                      className={`home-story-card home-story-${
-                        article.color ||
-                        "pink"
-                      }`}
-                    >
-
-                      <div className="home-story-image">
-
-                        {article.coverImage ? (
-
-                          <img
-                            src={
-                              article.coverImage
-                            }
-                            alt={
-                              article.title
-                            }
-                          />
-
-                        ) : (
-
-                          <div className="home-story-placeholder">
-                            {article.category}
-                          </div>
-
-                        )}
-
-                        <span>
-                          {String(
-                            index + 2
-                          ).padStart(2, "0")}
-                        </span>
-
-                      </div>
-
-
-                      <div className="home-story-copy">
-
-                        <div className="home-story-meta">
-                          {article.category}
-                          {" · "}
-                          {article.format ||
-                            "FEATURE"}
-                        </div>
-
-                        <h3>
-                          {article.title}
-                        </h3>
-
-                        <p>
-                          {article.subtitle}
-                        </p>
-
-                        <span className="home-story-read">
-                          READ →
-                        </span>
-
-                      </div>
-
-                    </Link>
-
-                  )
-                )}
-
-            </div>
-
-          )}
-
-        </section>
-      )}
-
-
-      {/* CATEGORIES */}
-
-      <section className="home-categories">
-
-        <div className="section-kicker">
-          BROWSE BY CURIOSITY
-        </div>
-
-        <div className="home-category-list">
-
-          {[
-            "FASHION",
-            "MUSIC",
-            "ART",
-            "MEDIA",
-            "POLITICS",
-            "STEM",
-          ].map(
-            (category, index) => (
-
-              <Link
-                key={category}
-                to={`/articles?category=${category}`}
-                className={`home-category home-category-${
-                  index + 1
-                }`}
-              >
-
-                <span>
-                  0{index + 1}
-                </span>
-
-                <strong>
-                  {category}
-                </strong>
-
-                <ArrowRight size={15} />
-
-              </Link>
-
-            )
-          )}
-
-        </div>
-
-      </section>
-
-
-      {/* LATEST STORIES */}
-
-      <section className="home-latest">
-
-        <div className="home-section-header">
-
-          <div>
-
-            <span className="section-kicker">
-              FRESH FROM THE RABBIT HOLE
-            </span>
-
-            <span className="section-number">
-              02 / 03
-            </span>
-
-          </div>
-
-          <Link to="/articles">
-            VIEW ALL →
-          </Link>
-
-        </div>
-
-
-        {loading ? (
-
-          <div className="home-loading">
-            LOADING THE RABBIT HOLE...
-          </div>
-
-        ) : (
-
-          <div className="home-latest-grid">
-
-            {latest.map(
-              (article, index) => (
-
-                <Link
-                  to={`/article/${article.slug}`}
-                  className={`home-story-card home-story-${
-                    article.color ||
-                    "pink"
-                  }`}
-                  key={article.slug}
-                >
-
-                  <div className="home-story-image">
-
-                    {article.coverImage ? (
-
-                      <img
-                        src={
-                          article.coverImage
-                        }
-                        alt={
-                          article.title
-                        }
-                      />
-
-                    ) : (
-
-                      <div className="home-story-placeholder">
-                        {article.category}
-                      </div>
-
-                    )}
-
-                    <span>
-                      {String(
-                        index + 1
-                      ).padStart(2, "0")}
-                    </span>
-
-                  </div>
-
-
-                  <div className="home-story-copy">
-
-                    <div className="home-story-meta">
-                      {article.category}
-                      {" · "}
-                      {article.format ||
-                        "STORY"}
-                    </div>
-
-                    <h3>
-                      {article.title}
-                    </h3>
-
-                    <p>
-                      {article.subtitle}
-                    </p>
-
-                    <span className="home-story-read">
-                      READ →
-                    </span>
-
-                  </div>
-
-                </Link>
-
-              )
-            )}
-
-          </div>
-
         )}
-
+        {loading && <p className="collage-loading">GATHERING THE GOOD STUFF...</p>}
+        {!loading && !featured && <p className="collage-loading">THE FIRST STORY IS TAKING SHAPE. CHECK BACK SOON.</p>}
       </section>
 
-
-      {/* CURIOSITY */}
-
-      <section className="home-curiosity">
-
-      <span className="cover-question">
-  <SecretClue
-    to="/article/secret-002"
-    symbol="?"
-    label="You found another secret."
-    className="secret-clue-large"
-  />
-</span>
-
-        <div className="section-kicker">
-          A LITTLE SOMETHING TO THINK ABOUT
+      <section className="collage-category-section">
+        <div className="section-heading-collage compact-heading">
+          <div><span className="eyebrow">PICK A THREAD</span><h2>Where should we <em>wander?</em></h2></div>
+          <span className="heading-aside">NO WRONG TURNS HERE</span>
         </div>
-
-        <h2>
-          WHAT'S SOMETHING
-          <br />
-          <em>
-            YOU'VE ALWAYS WONDERED?
-          </em>
-        </h2>
-
-        <p>
-          Send it our way. It might become
-          the next rabbit hole.
-        </p>
-
-        <Link
-          to="/ask"
-          className="home-curiosity-button"
-        >
-          SEND A QUESTION →
-        </Link>
-
+        <div className="collage-category-cloud">
+          {categories.map((category, index) => (
+            <Link key={category} to={`/articles?category=${category}`} style={{ "--chip-color": palette[index] }} className={`category-cutout category-cutout-${index + 1}`}>
+              <span>0{index + 1}</span><strong>{category}</strong><ArrowUpRight size={16} />
+            </Link>
+          ))}
+        </div>
       </section>
 
-
-      {/* NEWSLETTER */}
-
-      <section
-        className="home-newsletter"
-        id="mail"
-      >
-
-        <div className="home-newsletter-icon">
-          <Mail size={20} />
+      <section className="collage-latest-section">
+        <div className="section-heading-collage">
+          <div><span className="eyebrow">02 / FRESHLY FOUND</span><h2>Recent <em>rabbit holes.</em></h2></div>
+          <Link className="underlined-link" to="/articles">ALL STORIES <ArrowRight size={14} /></Link>
         </div>
-
-        <div className="home-newsletter-copy">
-
-          <span className="section-kicker">
-            THE CURIOUSLY LETTER
-          </span>
-
-          <h2>
-            A FEW GOOD
-            <br />
-            <em>
-              RABBIT HOLES.
-            </em>
-          </h2>
-
-          <p>
-            Occasional stories, experiments,
-            internet archaeology, and things
-            worth wondering about.
-          </p>
-
+        <div className="latest-collage-grid">
+          {latest.map((article, index) => (
+            <Link to={`/article/${article.slug}`} key={article.id} className={`latest-cutout latest-cutout-${index + 1}`}>
+              <div className="latest-cutout-image">
+                {article.coverImage ? <img src={article.coverImage} alt={article.title} /> : <div className="latest-placeholder" style={{ background: palette[index % palette.length] }}>{article.category}</div>}
+                <span className="cutout-index">0{index + 1}</span>
+              </div>
+              <div className="latest-cutout-copy">
+                <span className="eyebrow">{article.category} / {article.format || "STORY"}</span>
+                <h3>{article.title}</h3>
+                <p>{article.subtitle}</p>
+                <span className="cutout-read">READ THE STORY ↗</span>
+              </div>
+            </Link>
+          ))}
         </div>
+        {!loading && latest.length === 0 && featured && <p className="collage-loading">MORE STORIES ARE ON THEIR WAY.</p>}
+      </section>
 
+      <section className="curious-note-collage">
+        <div className="note-stamp">FROM<br />OUR<br />DESK</div>
+        <div className="note-collage-copy">
+          <span className="eyebrow">LETTERS, UPDATES & LITTLE DISCOVERIES</span>
+          <h2>The Curious <em>Note.</em></h2>
+          <p>A peek behind the stories. What we're making, what we're reading, and what's currently living rent-free in our heads.</p>
+          <Link to="/the-note" className="underlined-link">OPEN THE NOTEBOOK <ArrowUpRight size={15} /></Link>
+        </div>
+        <span className="note-doodle">✳</span>
+      </section>
 
-        <form
-          className="home-newsletter-form"
-          onSubmit={handleSubscribe}
-        >
+      <section className="collage-question-section">
+        <div className="question-orbit">?</div>
+        <span className="eyebrow">YOUR TURN / ASK US ANYTHING</span>
+        <h2>What's the question<br />you <em>can't shake?</em></h2>
+        <p>Send it our way. It might become our next deep dive.</p>
+        <Link to="/ask" className="dark-cutout-button">DROP US A QUESTION <ArrowUpRight size={15} /></Link>
+        <SecretClue to="/article/secret-002" symbol="✳" label="You found another secret." className="collage-secret" />
+      </section>
 
-          <label htmlFor="home-email">
-            YOUR EMAIL
-          </label>
-
-          <div>
-
-            <input
-              id="home-email"
-              type="email"
-              value={email}
-              onChange={(event) =>
-                setEmail(
-                  event.target.value
-                )
-              }
-              placeholder="hello@example.com"
-              required
-              autoComplete="email"
-              disabled={
-                subscribeStatus ===
-                "SUBSCRIBING..."
-              }
-            />
-
-            <button
-              type="submit"
-              disabled={
-                subscribeStatus ===
-                "SUBSCRIBING..."
-              }
-            >
-              {subscribeStatus ===
-              "SUBSCRIBING..."
-                ? "..."
-                : "→"}
-            </button>
-
-          </div>
-
-          {subscribeStatus && (
-            <p className="home-newsletter-status">
-              {subscribeStatus}
-            </p>
-          )}
-
+      <section className="collage-newsletter" id="mail">
+        <div className="newsletter-decoration"><Mail size={25} /><span>POST<br />FOR YOU</span></div>
+        <div className="newsletter-collage-copy">
+          <span className="eyebrow">A GOOD THING IN YOUR INBOX</span>
+          <h2>The Curious <em>Letter.</em></h2>
+          <p>Occasional stories, experiments, internet archaeology and things worth wondering about. No noise, just the good stuff.</p>
+        </div>
+        <form className="newsletter-collage-form" onSubmit={handleSubscribe}>
+          <label htmlFor="home-email">YOUR EMAIL ADDRESS</label>
+          <div><input id="home-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="hello@example.com" required autoComplete="email" disabled={subscribeStatus === "SUBSCRIBING..."} /><button type="submit" disabled={subscribeStatus === "SUBSCRIBING..."}>{subscribeStatus === "SUBSCRIBING..." ? "..." : <ArrowUpRight size={19} />}</button></div>
+          {subscribeStatus && <p className="newsletter-status">{subscribeStatus}</p>}
         </form>
-
       </section>
 
-
-      {/* END */}
-
-      <section className="home-end">
-
-        <span>
-          MADE WITH CURIOSITY
-        </span>
-
-        <span>
-          ✦
-        </span>
-
-        <span>
-          VOL. 01 / 2026
-        </span>
-
-      </section>
-
+      <div className="collage-colophon"><span>CURIOUSLY / AN OPEN TAB IN THE UNIVERSE</span><span>KEEP WANDERING ✳</span></div>
     </main>
   );
 }
