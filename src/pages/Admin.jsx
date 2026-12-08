@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { supabase } from "../supabase";
 import AdminWorkSubmissions from "../components/AdminWorkSubmissions";
+import AdminMemberPosts from "../components/AdminMemberPosts";
+import { getAdminAuth } from "../auth/adminCheck";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -36,7 +38,7 @@ export default function Admin() {
 
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await getAdminAuth();
 
     if (!user) {
       navigate("/admin/login");
@@ -1637,6 +1639,8 @@ export default function Admin() {
 
 
       {/* FOOTER */}
+
+      <AdminMemberPosts />
 
       <AdminWorkSubmissions categories={categories} />
 

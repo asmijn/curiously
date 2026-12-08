@@ -12,6 +12,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { supabase } from "../supabase";
+import { getAdminAuth } from "../auth/adminCheck";
 
 const emptySection = {
   heading: "",
@@ -115,7 +116,7 @@ export default function AdminArticleEditor() {
         const {
           data: { user },
           error: authError,
-        } = await supabase.auth.getUser();
+        } = await getAdminAuth();
 
         if (authError) {
           console.error("Auth error:", authError);
@@ -1900,7 +1901,7 @@ export default function AdminArticleEditor() {
       const {
         data: { user },
         error: authError,
-      } = await supabase.auth.getUser();
+      } = await getAdminAuth();
 
       if (authError) {
         throw authError;

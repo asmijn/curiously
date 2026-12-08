@@ -1,8 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import { Search, Bookmark } from "lucide-react";
+import { useAuth } from "../auth/authContext";
 
 export default function Navbar() {
   const location = useLocation();
+  const { user } = useAuth();
 
   return (
     <header className="navbar">
@@ -90,6 +92,14 @@ export default function Navbar() {
           to="/contact"
         >
           CONTACT
+        </Link>
+
+        {/* ACCOUNT */}
+        <Link
+          className={location.pathname === "/library" || location.pathname === "/account" ? "active" : ""}
+          to={user ? "/library" : "/account?mode=signup"}
+        >
+          {user ? "LIBRARY" : "JOIN"}
         </Link>
 
         {/* SAVED */}

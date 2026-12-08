@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useAuth } from "../auth/authContext";
 import { Bookmark, ArrowRight } from "lucide-react";
 import { supabase } from "../supabase";
 import ArticleCard from "../components/ArticleCard";
@@ -18,6 +19,7 @@ function getVisitorId() {
 }
 
 export default function Saved() {
+  const { user } = useAuth();
   const [savedArticles, setSavedArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -99,6 +101,10 @@ export default function Saved() {
 
     loadSavedArticles();
   }, []);
+
+  if (user) {
+    return <Navigate to="/library" replace />;
+  }
 
   const savedCount =
     savedArticles.length;
