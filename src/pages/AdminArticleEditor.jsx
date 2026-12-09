@@ -1272,8 +1272,8 @@ export default function AdminArticleEditor() {
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Image must be smaller than 10MB.");
+    if (file.size > 50 * 1024 * 1024) {
+      setError("Image must be smaller than 50MB.");
 
       return;
     }
@@ -1948,10 +1948,10 @@ export default function AdminArticleEditor() {
 
     if (
       file.size >
-      10 * 1024 * 1024
+      50 * 1024 * 1024
     ) {
       setError(
-        "Image must be smaller than 10MB."
+        "Image must be smaller than 50MB."
       );
 
       return;
@@ -4909,7 +4909,7 @@ export default function AdminArticleEditor() {
                 <span>
                   JPG, PNG, WEBP or GIF
                   <br />
-                  Maximum 10MB
+                  Maximum 50MB
                 </span>
 
                 <input
