@@ -721,3 +721,8 @@ select:focus {
 @media (min-width: 641px) and (max-width: 900px) {
   .navbar nav { gap: 14px; }
 }
+
+/* Section headings: one colour all the way through (no pink first letter) */
+.article-section h2::first-letter {
+  color: inherit !important;
+}
