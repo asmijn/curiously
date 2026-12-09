@@ -725,6 +725,8 @@ select:focus {
 /* Section headings: one colour all the way through (no pink first letter) */
 .article-section h2::first-letter {
   color: inherit !important;
+}
+
 /* =========================================================
    MAGAZINE READING — roomier type, figures, pull quotes
    ========================================================= */
